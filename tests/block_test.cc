@@ -37,7 +37,7 @@ bool checkBlock(BlockType type, string top, string bottom) {
   }
 
   // compare the actual block with its expected shape
-  for (int col = 0; col < 4; ++col) {
+  for (int col = 0; col < 4; col++) {
     if (actual[0][col] != (top[col] == 'X')) {
       return false;
     }
@@ -60,7 +60,7 @@ bool checkTranslation() {
   // move right, column should increase by 1
   b.translate(Motion::Right);
 
-  for (int i = 0; i < 4; ++i) {
+  for (int i = 0; i < 4; i++) {
     if (b.getCoordinates()[i].row != original[i].row ||
         b.getCoordinates()[i].col != original[i].col + 1) {
       return false;
@@ -70,7 +70,7 @@ bool checkTranslation() {
   // move down, row should increase by 1
   b.translate(Motion::Down);
 
-  for (int i = 0; i < 4; ++i) {
+  for (int i = 0; i < 4; i++) {
     if (b.getCoordinates()[i].row != original[i].row + 1 ||
         b.getCoordinates()[i].col != original[i].col + 1) {
       return false;
@@ -80,7 +80,7 @@ bool checkTranslation() {
   // move left, column should return to its original value
   b.translate(Motion::Left);
 
-  for (int i = 0; i < 4; ++i) {
+  for (int i = 0; i < 4; i++) {
     if (b.getCoordinates()[i].row != original[i].row + 1 ||
         b.getCoordinates()[i].col != original[i].col) {
       return false;

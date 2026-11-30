@@ -4,3 +4,4 @@ gcm.cache/
 /tests/module_test
 /tests/board_test
 /tests/block_test
+/tests/drop_test
