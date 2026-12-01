@@ -37,7 +37,6 @@ export class Board {
   bool tryRotate(Block &b, Rotation r);
   // drops the block and locks it onto the board and clears full rows
   DropResult drop(Block b);
-
-  // drops a 1x1 star block in the centre column
+  // drops the 1x1 star block in the centre column and clears full rows
   DropResult dropStar(int level);
 };
