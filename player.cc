@@ -1,6 +1,7 @@
 export module player;
 
 import <memory>;
+import <string>;
 import <vector>;
 import blocksequence;
 import board;
@@ -14,4 +15,7 @@ export class Player {
   BlockSequence level0Sequence;
   BlockSequence overrideSequence;
   int score = 0;
+
+ public:
+  explicit Player(const std::string &level0Filename);
 };
