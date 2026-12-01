@@ -28,7 +28,7 @@ Block Player::generateBlock() {
     return level->generate(overrideSequence.next());
   }
 
-  // levels 1, 2
+  // generate a block randomly
   return level->generate(std::nullopt);
 }
 
@@ -55,11 +55,16 @@ bool Player::beginGame() {
   return spawn(generateBlock());
 }
 
+// apply level heaviness for level 3 or 4 blocks
+bool Player::applyLevelHeaviness(Block &block) {
+  return block.getGenerationLevel() >= 3 && board.tryMove(block, Motion::Down);
+}
+
 // move
 bool Player::move(Motion motion, int count) {
 
-  // check if block exists
-  if (!currentBlock) {
+  // check if a block exists and the command runs at least once
+  if (!currentBlock || count <= 0) {
     return false;
   }
 
@@ -68,14 +73,15 @@ bool Player::move(Motion motion, int count) {
   while (moved < count && board.tryMove(*currentBlock, motion)) {
     ++moved;
   }
-  return moved > 0;
+  const bool fell = applyLevelHeaviness(*currentBlock);
+  return moved > 0 || fell;
 }
 
 // rotate
 bool Player::rotate(Rotation rotation, int count) {
 
-  // check if block exists
-  if (!currentBlock) {
+  // check if a block exists and the command runs at least once
+  if (!currentBlock || count <= 0) {
     return false;
   }
 
@@ -84,7 +90,8 @@ bool Player::rotate(Rotation rotation, int count) {
   while (rotated < count && board.tryRotate(*currentBlock, rotation)) {
     ++rotated;
   }
-  return rotated > 0;
+  const bool fell = applyLevelHeaviness(*currentBlock);
+  return rotated > 0 || fell;
 }
 
 // drop block
@@ -162,14 +169,14 @@ bool Player::replaceCurrent(BlockType type) {
 // use predefined block sequence
 void Player::useSequence(const std::string &filename) {
 
-  // check if level 3 or higher
+  // levels 3 and 4 with override sequence enabled
   if (level->getNumber() >= 3) {
     overrideSequence.load(filename);
     randomEnabled = false;
   }
 }
 
-// use randomized block sequence
+// resume random block generation
 void Player::useRandom() {
 
   // check if level 3 or higher
