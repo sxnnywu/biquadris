@@ -1,6 +1,7 @@
 export module player;
 
 import <memory>;
+import <array>;
 import <optional>;
 import <string>;
 import <vector>;
@@ -41,6 +42,8 @@ export class Player {
   bool replaceCurrent(BlockType type);
   void applyEffect(std::unique_ptr<SpecialEffect> effect);
   BoardView getBoardView() const;
+  std::array<std::array<char, 4>, 4> getNextBlockView() const;
+  int getLevel() const;
   void useSequence(const std::string &filename);
   void useRandom();
   int getScore() const;

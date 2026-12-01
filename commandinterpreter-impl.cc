@@ -3,36 +3,45 @@ module commandinterpreter;
 import <string>;
 import <map>;
 import <cctype>;
-import <stdexcept>;
+import <limits>;
 
 using namespace std;
 
-// removes spaces from the beginning and end of a string
-string trim(const string &str) {
-    size_t start = 0;
+namespace {
+    string trim(const string &str) {
+        size_t start = 0;
+        size_t end = str.length();
 
-    while (start < str.length() &&
-           isspace(static_cast<unsigned char>(str[start]))) {
-        ++start;
+        while (start < end &&
+               isspace(static_cast<unsigned char>(str[start]))) {
+            ++start;
+        }
+
+        while (end > start &&
+               isspace(static_cast<unsigned char>(str[end - 1]))) {
+            --end;
+        }
+
+        return str.substr(start, end - start);
     }
 
-    size_t end = str.length();
-
-    while (end > start &&
-           isspace(static_cast<unsigned char>(str[end - 1]))) {
-        --end;
+    bool validBlock(char block) {
+        return block == 'I' || block == 'J' ||
+               block == 'L' || block == 'O' ||
+               block == 'S' || block == 'Z' ||
+               block == 'T';
     }
-
-    return str.substr(start, end - start);
 }
 
-// creates the command registry
 CommandInterpreter::CommandInterpreter() {
     commands["left"] = {CommandType::Left, false, true};
     commands["right"] = {CommandType::Right, false, true};
     commands["down"] = {CommandType::Down, false, true};
+
     commands["clockwise"] = {CommandType::Clockwise, false, true};
-    commands["counterclockwise"] = {CommandType::Counterclockwise, false, true};
+    commands["counterclockwise"] =
+        {CommandType::Counterclockwise, false, true};
+
     commands["drop"] = {CommandType::Drop, false, true};
 
     commands["levelup"] = {CommandType::LevelUp, false, true};
@@ -40,12 +49,11 @@ CommandInterpreter::CommandInterpreter() {
 
     commands["norandom"] = {CommandType::NoRandom, true, false};
     commands["random"] = {CommandType::Random, false, false};
-    commands["sequence"] = {CommandType::Sequence, true, true};
+    commands["sequence"] = {CommandType::Sequence, true, false};
 
     commands["restart"] = {CommandType::Restart, false, false};
 }
 
-// reads one line and converts it into a command
 Command CommandInterpreter::parse(const string &line) const {
     Command result;
 
@@ -55,7 +63,6 @@ Command CommandInterpreter::parse(const string &line) const {
         return result;
     }
 
-    // reads an optional multiplier
     size_t position = 0;
 
     while (position < input.length() &&
@@ -67,9 +74,14 @@ Command CommandInterpreter::parse(const string &line) const {
 
     if (hasMultiplier) {
         try {
-            result.multiplier = stoi(input.substr(0, position));
-        } catch (const out_of_range &) {
-            return result;
+            size_t used = 0;
+            result.multiplier = stoi(input.substr(0, position), &used);
+
+            if (used != position || result.multiplier <= 0) {
+                return Command{};
+            }
+        } catch (...) {
+            return Command{};
         }
 
         input = trim(input.substr(position));
@@ -79,7 +91,6 @@ Command CommandInterpreter::parse(const string &line) const {
         return Command{};
     }
 
-    // separates the command name from its argument
     size_t end = input.find_first_of(" \t");
 
     string word = input.substr(0, end);
@@ -89,78 +100,48 @@ Command CommandInterpreter::parse(const string &line) const {
         argument = trim(input.substr(end + 1));
     }
 
-    // checks for block replacement commands
-    if (word.length() == 1 &&
-        word[0] >= 'A' && word[0] <= 'Z') {
-        char block = word[0];
-
-        if (block == 'I' || block == 'J' || block == 'L' ||
-            block == 'O' || block == 'S' || block == 'T' ||
-            block == 'Z') {
-
-            if (!argument.empty()) {
-                return Command{};
-            }
-
-            result.type = CommandType::ReplaceBlock;
-            result.blockType = block;
-            return result;
+    if (word.length() == 1 && validBlock(word[0])) {
+        if (!argument.empty() || hasMultiplier) {
+            return Command{};
         }
+
+        result.type = CommandType::ReplaceBlock;
+        result.blockType = word[0];
+        return result;
     }
 
-    // converts the command name to lowercase
     for (char &ch : word) {
         ch = static_cast<char>(
             tolower(static_cast<unsigned char>(ch))
         );
     }
 
-    // looks for an exact command name first
     auto found = commands.find(word);
+    CommandInfo info{CommandType::Invalid, false, false};
 
     if (found != commands.end()) {
-        result.type = found->second.type;
+        info = found->second;
+    } else {
+        int matches = 0;
 
-        if (hasMultiplier && !found->second.allowsMultiplier) {
-            return Command{};
-        }
-
-        if (found->second.needsArgument) {
-            if (argument.empty()) {
-                return Command{};
+        for (const auto &entry : commands) {
+            if (word.length() <= entry.first.length() &&
+                entry.first.substr(0, word.length()) == word) {
+                info = entry.second;
+                ++matches;
             }
+        }
 
-            result.argument = argument;
-        } else if (!argument.empty()) {
+        if (matches != 1) {
             return Command{};
         }
-
-        return result;
     }
 
-    // checks whether the command is a unique prefix
-    int matches = 0;
-    CommandInfo matchedInfo{CommandType::Invalid, false, false};
-
-    for (const auto &entry : commands) {
-        if (entry.first.length() >= word.length() &&
-            entry.first.substr(0, word.length()) == word) {
-            ++matches;
-            matchedInfo = entry.second;
-        }
-    }
-
-    if (matches != 1) {
+    if (hasMultiplier && !info.allowsMultiplier) {
         return Command{};
     }
 
-    result.type = matchedInfo.type;
-
-    if (hasMultiplier && !matchedInfo.allowsMultiplier) {
-        return Command{};
-    }
-
-    if (matchedInfo.needsArgument) {
+    if (info.needsArgument) {
         if (argument.empty()) {
             return Command{};
         }
@@ -170,6 +151,6 @@ Command CommandInterpreter::parse(const string &line) const {
         return Command{};
     }
 
+    result.type = info.type;
     return result;
 }
-

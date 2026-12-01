@@ -1,4 +1,5 @@
 module textdisplay;
+
 import gameview;
 import <iostream>;
 
@@ -7,49 +8,49 @@ using namespace std;
 TextDisplay::TextDisplay(ostream &out) : out{&out} {}
 
 void TextDisplay::update(const GameView &view) {
-    *out << "Level: " << view.players[0].level
-         << "                 Level: " << view.players[1].level << '\n';
+    *out << "\n================================\n";
+    *out << "             BIQUADRIS\n";
+    *out << "================================\n";
 
-    *out << "Score: " << view.players[0].score
-         << "                 Score: " << view.players[1].score << '\n';
+    for (int player = 0; player < 2; ++player) {
+        const PlayerView &p = view.players[player];
 
-    *out << "-----------                 -----------\n";
+        *out << "\nPlayer " << player + 1 << '\n';
+        *out << "Level: " << p.level << '\n';
+        *out << "Score: " << p.score << '\n';
 
-    for (int row = 3; row < 18; ++row) {
-        for (int col = 0; col < 11; ++col) {
-            char cell = view.players[0].cells[row][col];
-            *out << (cell == '\0' ? ' ' : cell);
+        *out << "-----------\n";
+
+        for (int row = 3; row < 18; ++row) {
+            for (int col = 0; col < 11; ++col) {
+                char cell = p.cells[row][col];
+                *out << (cell == '\0' ? ' ' : cell);
+            }
+            *out << '\n';
         }
 
-        *out << "                 ";
+        *out << "-----------\n";
+        *out << "Next:\n";
 
-        for (int col = 0; col < 11; ++col) {
-            char cell = view.players[1].cells[row][col];
-            *out << (cell == '\0' ? ' ' : cell);
+        for (int row = 0; row < 4; ++row) {
+            for (int col = 0; col < 4; ++col) {
+                char cell = p.nextBlock[row][col];
+                *out << (cell == '\0' ? ' ' : cell);
+            }
+            *out << '\n';
         }
 
-        *out << '\n';
+        if (p.lost) {
+            *out << "GAME OVER\n";
+        }
     }
 
-    *out << "-----------                 -----------\n";
+    *out << "\nHigh Score: " << view.highScore << '\n';
+    *out << "Current Player: " << view.activePlayer + 1 << '\n';
 
-    *out << "Next:                       Next:\n";
-
-    for (int row = 0; row < 4; ++row) {
-        for (int col = 0; col < 4; ++col) {
-            char cell = view.players[0].nextBlock[row][col];
-            *out << (cell == '\0' ? ' ' : cell);
-        }
-
-        *out << "                         ";
-
-        for (int col = 0; col < 4; ++col) {
-            char cell = view.players[1].nextBlock[row][col];
-            *out << (cell == '\0' ? ' ' : cell);
-        }
-
-        *out << '\n';
+    if (view.gameOver) {
+        *out << "\nGAME OVER\n";
     }
 
-    *out << "High Score: " << view.highScore << '\n';
+    *out << "================================\n";
 }

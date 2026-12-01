@@ -1,48 +1,22 @@
-module textdisplay;
+export module gameview;
 
-import <iostream>;
-import <string>;
-import gameview;
+import <array>;
 
-using namespace std;
+export struct PlayerView {
+    int level = 0;
+    int score = 0;
 
-namespace {
-    void printPlayer(const PlayerView &player, int number) {
-        cout << "Player " << number << '\n';
-        cout << "Level: " << player.level << '\n';
-        cout << "Score: " << player.score << '\n';
+    std::array<std::array<char, 11>, 18> cells{};
+    std::array<std::array<char, 4>, 4> nextBlock{};
 
-        for (int row = 3; row < 18; ++row) {
-            for (int col = 0; col < 11; ++col) {
-                cout << player.cells[row][col];
-            }
-            cout << '\n';
-        }
+    bool lost = false;
+};
 
-        cout << "-----------\n";
-        cout << "Next: " << player.nextBlock << '\n';
+export struct GameView {
+    std::array<PlayerView, 2> players{};
 
-        if (player.lost) {
-            cout << "GAME OVER\n";
-        }
-        cout << '\n';
-    }
-}
+    int highScore = 0;
+    int activePlayer = 0;
 
-void TextDisplay::update(const GameView &view) {
-    cout << "\n================================\n";
-    cout << "             BIQUADRIS\n";
-    cout << "================================\n";
-
-    printPlayer(view.players[0], 1);
-    printPlayer(view.players[1], 2);
-
-    cout << "High Score: " << view.highScore << '\n';
-    cout << "Current Player: " << view.activePlayer + 1 << '\n';
-
-    if (view.gameOver) {
-        cout << "\nGAME OVER\n";
-    }
-
-    cout << "================================\n";
-}
+    bool gameOver = false;
+};
