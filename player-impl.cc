@@ -73,7 +73,7 @@ bool Player::rotate(Rotation rotation, int count) {
   return rotated > 0;
 }
 
-// drop
+// drop block
 DropResult Player::drop() {
 
   // check if block exists
@@ -81,11 +81,33 @@ DropResult Player::drop() {
     return DropResult{};
   }
 
-  // drop current block and try to spawn preview block
+  // drop current block
   DropResult result = board.drop(*currentBlock);
+
+  // check if any rows have been cleared
+  if (result.rowsCleared > 0) {
+
+    // add (current level + rows cleared) ^ 2 to score
+    const int rowClearBase = level->getNumber() + result.rowsCleared;
+    score += rowClearBase * rowClearBase;
+  }
+  // loop through generation levels of all blocks cleared by this drop
+  for (int generationLevel : result.completedBlockLevels) {
+
+    // add (block generation level + 1) ^ 2 to score
+    const int completedBlockBase = generationLevel + 1;
+    score += completedBlockBase * completedBlockBase;
+  }
+
+  // try to spawn preview block
   currentBlock.reset();
   spawn(*nextBlock);
   return result;
+}
+
+// getter for [score]
+int Player::getScore() const {
+  return score;
 }
 
 // getter for [lost]

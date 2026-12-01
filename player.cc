@@ -31,5 +31,6 @@ export class Player {
   bool move(Motion motion, int count = 1);
   bool rotate(Rotation rotation, int count = 1);
   DropResult drop();
+  int getScore() const;
   bool hasLost() const;
 };

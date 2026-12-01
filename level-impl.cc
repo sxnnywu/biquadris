@@ -10,6 +10,11 @@ import types;
 // constructor
 Level::Level(int number) : number{number} {}
 
+// getter for [number]
+int Level::getNumber() const {
+  return number;
+}
+
 // generate next block
 Block Level::generate(std::optional<BlockType> scriptedType) {
 

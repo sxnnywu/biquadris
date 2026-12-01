@@ -16,6 +16,7 @@ export class Level {
  public:
   virtual ~Level() = default;
 
+  int getNumber() const;
   Block generate(std::optional<BlockType> scriptedType);
   static std::unique_ptr<Level> create(int number);
 };
