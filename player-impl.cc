@@ -1,0 +1,94 @@
+module player;
+
+import <string>;
+import block;
+import level;
+import types;
+
+// constructor
+Player::Player(const std::string &level0Filename)
+    : level{Level::create(0)} {
+
+  // load level 0 block sequence from supplied file
+  level0Sequence.load(level0Filename);
+}
+
+// generate a block from player's sequence
+Block Player::generateBlock() {
+  return level->generate(level0Sequence.next());
+}
+
+// make supplied block the current block
+bool Player::spawn(Block startingBlock) {
+
+  // check if starting block fits on board (if not, player loses)
+  if (!board.fits(startingBlock)) {
+    currentBlock.reset();
+    nextBlock.reset();
+    lost = true;
+    return false;
+  }
+
+  const Block previewBlock = generateBlock();
+  currentBlock = startingBlock;
+  nextBlock = previewBlock;
+  lost = false;
+  return true;
+}
+
+// set up this player's current + preview blocks
+bool Player::beginGame() {
+  return spawn(generateBlock());
+}
+
+// move
+bool Player::move(Motion motion, int count) {
+
+  // check if block exists
+  if (!currentBlock) {
+    return false;
+  }
+
+  // move up to [count] times, stop if blocked
+  int moved = 0;
+  while (moved < count && board.tryMove(*currentBlock, motion)) {
+    ++moved;
+  }
+  return moved > 0;
+}
+
+// rotate
+bool Player::rotate(Rotation rotation, int count) {
+
+  // check if block exists
+  if (!currentBlock) {
+    return false;
+  }
+
+  // rotate up to [count] times, stop if blocked
+  int rotated = 0;
+  while (rotated < count && board.tryRotate(*currentBlock, rotation)) {
+    ++rotated;
+  }
+  return rotated > 0;
+}
+
+// drop
+DropResult Player::drop() {
+
+  // check if block exists
+  if (!currentBlock) {
+    return DropResult{};
+  }
+
+  // drop current block and try to spawn preview block
+  DropResult result = board.drop(*currentBlock);
+  currentBlock.reset();
+  spawn(*nextBlock);
+  return result;
+}
+
+// getter for [lost]
+bool Player::hasLost() const {
+  return lost;
+}
