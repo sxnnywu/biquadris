@@ -32,6 +32,8 @@ export class Player {
   bool rotate(Rotation rotation, int count = 1);
   DropResult drop();
   void changeLevel(int delta);
+  // Returns false if there is no current block or the replacement cannot spawn.
+  bool replaceCurrent(BlockType type);
   int getScore() const;
   bool hasLost() const;
 };

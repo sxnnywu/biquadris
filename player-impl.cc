@@ -129,6 +129,26 @@ void Player::changeLevel(int delta) {
   }
 }
 
+// replace current block
+bool Player::replaceCurrent(BlockType type) {
+
+  // check if block exists
+  if (!currentBlock) {
+    return false;
+  }
+
+  // create replacement block with specified type
+  const Block replacement = Block::create(type, level->getNumber());
+  
+  // check if replacement block fits on board
+  if (!board.fits(replacement)) {
+    return false;
+  }
+
+  currentBlock = replacement;
+  return true;
+}
+
 // getter for [score]
 int Player::getScore() const {
   return score;
