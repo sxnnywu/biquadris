@@ -105,8 +105,26 @@ DropResult Player::drop() {
   // drop current block
   DropResult result = board.drop(*currentBlock);
 
-  // check if any rows have been cleared
+  // if the piece clears no rows, extend the streak and check
+  // this level's after-drop rule
+  if (result.rowsCleared == 0) {
+
+    // streak of drops without clearing a row
+    ++blocksSinceClear;
+
+    // get any additional clear results from the current level
+    const DropResult levelResult = level->afterDrop(board, blocksSinceClear);
+    
+    // update rows cleared and completed block levels
+    result.rowsCleared += levelResult.rowsCleared;
+    result.completedBlockLevels.insert(result.completedBlockLevels.end(),
+                                       levelResult.completedBlockLevels.begin(),
+                                       levelResult.completedBlockLevels.end());
+  }
+
+  // check if any rows have been cleared by the block or the star
   if (result.rowsCleared > 0) {
+    blocksSinceClear = 0;
 
     // add (current level + rows cleared) ^ 2 to score
     const int rowClearBase = level->getNumber() + result.rowsCleared;

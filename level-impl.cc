@@ -5,6 +5,7 @@ import <memory>;
 import <optional>;
 import <stdexcept>;
 import block;
+import board;
 import level0;
 import level1;
 import level2;
@@ -28,6 +29,11 @@ Block Level::generate(std::optional<BlockType> scriptedType) {
 
   // new block created using specified blocktype + level
   return Block::create(type, number);
+}
+
+// after drop
+DropResult Level::afterDrop(Board &, int) {
+  return {};
 }
 
 // draw ticket

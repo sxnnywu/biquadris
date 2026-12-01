@@ -3,6 +3,7 @@ export module level;
 import <memory>;
 import <optional>;
 import block;
+import board;
 import types;
 
 export class Level {
@@ -19,5 +20,6 @@ export class Level {
 
   int getNumber() const;
   Block generate(std::optional<BlockType> scriptedType);
+  virtual DropResult afterDrop(Board &board, int blocksSinceClear);
   static std::unique_ptr<Level> create(int number);
 };

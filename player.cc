@@ -21,6 +21,7 @@ export class Player {
   BlockSequence overrideSequence;
   bool randomEnabled = true;
   int score = 0;
+  int blocksSinceClear = 0;
   bool lost = false;
 
   Block generateBlock();
