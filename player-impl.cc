@@ -1,9 +1,14 @@
 module player;
 
+import <cstddef>;
+import <memory>;
 import <optional>;
 import <string>;
+import <utility>;
 import block;
+import boardview;
 import level;
+import specialeffect;
 import types;
 
 // constructor
@@ -60,8 +65,31 @@ bool Player::applyLevelHeaviness(Block &block) {
   return block.getGenerationLevel() >= 3 && board.tryMove(block, Motion::Down);
 }
 
-// move
+// apply motion effects
+bool Player::applyMotionEffects(Block &block, Motion motion) {
+
+  // loop through effects
+  for (const auto &effect : effects) {
+
+    // stop applying effects if one requires a forced drop
+    if (!effect->afterMotion(board, block, motion)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// move current block + return whether it moved or not
 bool Player::move(Motion motion, int count) {
+  std::optional<DropResult> forcedDrop;
+  return move(motion, count, forcedDrop);
+}
+
+// move current block + report any forced drop
+bool Player::move(Motion motion, int count, std::optional<DropResult> &forcedDrop) {
+  
+  // clear previous move's drop result
+  forcedDrop.reset();
 
   // check if a block exists and the command runs at least once
   if (!currentBlock || count <= 0) {
@@ -74,6 +102,9 @@ bool Player::move(Motion motion, int count) {
     ++moved;
   }
   const bool fell = applyLevelHeaviness(*currentBlock);
+  if (moved > 0 && !applyMotionEffects(*currentBlock, motion)) {
+    forcedDrop = drop();
+  }
   return moved > 0 || fell;
 }
 
@@ -104,6 +135,7 @@ DropResult Player::drop() {
 
   // drop current block
   DropResult result = board.drop(*currentBlock);
+  effects.clear();
 
   // if the piece clears no rows, extend the streak and check
   // this level's after-drop rule
@@ -187,7 +219,7 @@ bool Player::replaceCurrent(BlockType type) {
 // use predefined block sequence
 void Player::useSequence(const std::string &filename) {
 
-  // levels 3 and 4 with override sequence enabled
+  // enable override sequence at levels 3 and 4
   if (level->getNumber() >= 3) {
     overrideSequence.load(filename);
     randomEnabled = false;
@@ -201,6 +233,44 @@ void Player::useRandom() {
   if (level->getNumber() >= 3) {
     randomEnabled = true;
   }
+}
+
+// apply effect
+void Player::applyEffect(std::unique_ptr<SpecialEffect> effect) {
+
+  // if the effect exists, add it to list of effects
+  if (effect) {
+    effects.push_back(std::move(effect));
+  }
+}
+
+// get board view
+BoardView Player::getBoardView() const {
+
+  BoardView view{};
+  const auto &cells = board.getCells();
+
+  // loop through each cell
+  for (std::size_t row = 0; row < view.size(); ++row) {
+    for (std::size_t col = 0; col < view[row].size(); ++col) {
+
+      // fill current cell with the corresponding block type
+      view[row][col] = cells[row][col].type;
+    }
+  }
+
+  if (currentBlock) {
+    constexpr char symbols[] = {'I', 'J', 'L', 'O', 'S', 'Z', 'T'};
+    const char symbol = symbols[static_cast<int>(currentBlock->getType())];
+    for (const auto &position : currentBlock->getCoordinates()) {
+      view[position.row][position.col] = symbol;
+    }
+  }
+
+  for (const auto &effect : effects) {
+    effect->mask(view);
+  }
+  return view;
 }
 
 // getter for [score]
