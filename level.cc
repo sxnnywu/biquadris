@@ -1,0 +1,21 @@
+export module level;
+
+import <memory>;
+import <optional>;
+import block;
+import types;
+
+export class Level {
+  int number;
+
+  virtual BlockType chooseType(std::optional<BlockType> scriptedType) = 0;
+
+ protected:
+  explicit Level(int number);
+
+ public:
+  virtual ~Level() = default;
+
+  Block generate(std::optional<BlockType> scriptedType);
+  static std::unique_ptr<Level> create(int number);
+};
