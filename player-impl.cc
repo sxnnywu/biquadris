@@ -8,12 +8,13 @@ import <utility>;
 import block;
 import boardview;
 import level;
+import levelfactory;
 import specialeffect;
 import types;
 
 // constructor
 Player::Player(const std::string &level0Filename)
-    : level{Level::create(0)} {
+    : level{LevelFactory::create(0)} {
 
   // load level 0 block sequence from supplied file
   level0Sequence.load(level0Filename);
@@ -192,7 +193,7 @@ void Player::changeLevel(int delta) {
 
   // create + assign new level
   if (delta != 0) {
-    level = Level::create(currentLevel + delta);
+    level = LevelFactory::create(currentLevel + delta);
   }
 }
 
