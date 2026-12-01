@@ -12,6 +12,7 @@ export class Level {
 
  protected:
   explicit Level(int number);
+  static int drawTicket(int ticketCount);
 
  public:
   virtual ~Level() = default;

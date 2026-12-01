@@ -1,13 +1,12 @@
 module level1;
 
-import <cstdlib>;
 import <optional>;
 import types;
 
 // constructor
 Level1::Level1() : Level{1} {}
 
-// choose next block type 
+// choose next block type
 BlockType Level1::chooseType(std::optional<BlockType>) {
 
   // 12 tickets to draw from
@@ -18,16 +17,6 @@ BlockType Level1::chooseType(std::optional<BlockType>) {
       BlockType::T, BlockType::T, BlockType::S, BlockType::Z,
   };
 
-  // round RAND_MAX down so that limit is
-  // largest possible multiple of 12
-  constexpr int limit = RAND_MAX - RAND_MAX % ticketCount;
-
-  // draw random numbers until it falls below limit
-  int draw = std::rand();
-  while (draw >= limit) {
-    draw = std::rand();
-  }
-
   // return corresponding block type
-  return tickets[draw % ticketCount];
+  return tickets[drawTicket(ticketCount)];
 }
