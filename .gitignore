@@ -5,3 +5,6 @@ gcm.cache/
 /tests/board_test
 /tests/block_test
 /tests/drop_test
+/tests/star_test
+/tests/terminal_demo
+/tests/graphics_test

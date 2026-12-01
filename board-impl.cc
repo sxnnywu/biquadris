@@ -135,3 +135,29 @@ DropResult Board::clearRows() {
   }
   return result;
 }
+
+// drops a 1x1 star block into the centre column
+// tracks it like a normal block but with only one cell
+DropResult Board::dropStar(int level) {
+  int col = 5;
+  int row = 0;
+  // make sure there is room for the star to enter the board
+  if (cells[row][col].type != ' ') {
+    return DropResult{};
+  }
+  // move down until the next cell is occupied
+  // or the bottom of the board is reached
+  while (row < 17 && cells[row + 1][col].type == ' ') {
+    row++;
+  }
+  // assign the star its own unique block ID
+  int id = nextBlockId;
+  nextBlockId++;
+  // the star only has one cell
+  records[id] = BlockRecord{level, 1};
+  // lock the star onto the board
+  cells[row][col].type = '*';
+  cells[row][col].blockId = id;
+  // stars can also complete rows
+  return clearRows();
+}
