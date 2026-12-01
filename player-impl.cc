@@ -1,5 +1,6 @@
 module player;
 
+import <optional>;
 import <string>;
 import block;
 import level;
@@ -13,9 +14,12 @@ Player::Player(const std::string &level0Filename)
   level0Sequence.load(level0Filename);
 }
 
-// generate a block from player's sequence
+// generate a block using the player's current level
 Block Player::generateBlock() {
-  return level->generate(level0Sequence.next());
+  if (level->getNumber() == 0) {
+    return level->generate(level0Sequence.next());
+  }
+  return level->generate(std::nullopt);
 }
 
 // make supplied block the current block
@@ -103,6 +107,26 @@ DropResult Player::drop() {
   currentBlock.reset();
   spawn(*nextBlock);
   return result;
+}
+
+// change level
+void Player::changeLevel(int delta) {
+
+  // get current level
+  const int currentLevel = level->getNumber();
+
+  // bound the requested change so new level stays between 0-4
+  if (delta < -currentLevel) {
+    delta = -currentLevel;
+  } 
+  else if (delta > 4 - currentLevel) {
+    delta = 4 - currentLevel;
+  }
+
+  // create + assign new level
+  if (delta != 0) {
+    level = Level::create(currentLevel + delta);
+  }
 }
 
 // getter for [score]
