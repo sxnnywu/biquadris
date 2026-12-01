@@ -5,6 +5,7 @@ import <optional>;
 import <stdexcept>;
 import block;
 import level0;
+import level1;
 import types;
 
 // constructor
@@ -18,7 +19,7 @@ int Level::getNumber() const {
 // generate next block
 Block Level::generate(std::optional<BlockType> scriptedType) {
 
-  // get block type from player's script
+  // get block type based on level
   const BlockType type = chooseType(scriptedType);
 
   // new block created using specified blocktype + level
@@ -27,11 +28,13 @@ Block Level::generate(std::optional<BlockType> scriptedType) {
 
 // create specific level
 std::unique_ptr<Level> Level::create(int number) {
-
-  // level 0
-  if (number == 0) {
-    return std::make_unique<Level0>();
+  switch (number) {
+    case 0:
+      return std::make_unique<Level0>();
+    case 1:
+      return std::make_unique<Level1>();
+    // TODO: other levels
+    default:
+      throw std::invalid_argument{"Only levels 0 and 1 are implemented"};
   }
-  // TODO: other levels
-  throw std::invalid_argument{"Only level 0 is implemented"};
 }
