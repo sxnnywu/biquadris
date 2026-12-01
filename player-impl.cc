@@ -13,26 +13,32 @@ Player::Player(const std::string &level0Filename)
   level0Sequence.load(level0Filename);
 }
 
-// generate next block
+// generate a block from player's sequence
 Block Player::generateBlock() {
   return level->generate(level0Sequence.next());
 }
 
-// set up this player's current + preview blocks
-bool Player::beginGame() {
-  const Block startingBlock = generateBlock();
+// make supplied block the current block
+bool Player::spawn(Block startingBlock) {
 
-  // check if starting block fits on board
+  // check if starting block fits on board (if not, player loses)
   if (!board.fits(startingBlock)) {
     currentBlock.reset();
     nextBlock.reset();
+    lost = true;
     return false;
   }
 
   const Block previewBlock = generateBlock();
   currentBlock = startingBlock;
   nextBlock = previewBlock;
+  lost = false;
   return true;
+}
+
+// set up this player's current + preview blocks
+bool Player::beginGame() {
+  return spawn(generateBlock());
 }
 
 // move
@@ -75,8 +81,14 @@ DropResult Player::drop() {
     return DropResult{};
   }
 
-  // drop block + reset current block
+  // drop current block and try to spawn preview block
   DropResult result = board.drop(*currentBlock);
   currentBlock.reset();
+  spawn(*nextBlock);
   return result;
+}
+
+// getter for [lost]
+bool Player::hasLost() const {
+  return lost;
 }

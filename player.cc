@@ -20,8 +20,10 @@ export class Player {
   BlockSequence level0Sequence;
   BlockSequence overrideSequence;
   int score = 0;
+  bool lost = false;
 
   Block generateBlock();
+  bool spawn(Block startingBlock);
 
  public:
   explicit Player(const std::string &level0Filename);
@@ -29,4 +31,5 @@ export class Player {
   bool move(Motion motion, int count = 1);
   bool rotate(Rotation rotation, int count = 1);
   DropResult drop();
+  bool hasLost() const;
 };
