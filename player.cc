@@ -19,6 +19,7 @@ export class Player {
   std::vector<std::unique_ptr<SpecialEffect>> effects;
   BlockSequence level0Sequence;
   BlockSequence overrideSequence;
+  bool randomEnabled = true;
   int score = 0;
   bool lost = false;
 
@@ -34,6 +35,8 @@ export class Player {
   void changeLevel(int delta);
   // Returns false if there is no current block or the replacement cannot spawn.
   bool replaceCurrent(BlockType type);
+  void useSequence(const std::string &filename);
+  void useRandom();
   int getScore() const;
   bool hasLost() const;
 };

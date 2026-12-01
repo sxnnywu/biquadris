@@ -16,9 +16,19 @@ Player::Player(const std::string &level0Filename)
 
 // generate a block using the player's current level
 Block Player::generateBlock() {
-  if (level->getNumber() == 0) {
+  const int currentLevel = level->getNumber();
+
+  // level 0
+  if (currentLevel == 0) {
     return level->generate(level0Sequence.next());
   }
+
+  // level 3 or higher
+  if (currentLevel >= 3 && !randomEnabled) {
+    return level->generate(overrideSequence.next());
+  }
+
+  // levels 1, 2
   return level->generate(std::nullopt);
 }
 
@@ -147,6 +157,25 @@ bool Player::replaceCurrent(BlockType type) {
 
   currentBlock = replacement;
   return true;
+}
+
+// use predefined block sequence
+void Player::useSequence(const std::string &filename) {
+
+  // check if level 3 or higher
+  if (level->getNumber() >= 3) {
+    overrideSequence.load(filename);
+    randomEnabled = false;
+  }
+}
+
+// use randomized block sequence
+void Player::useRandom() {
+
+  // check if level 3 or higher
+  if (level->getNumber() >= 3) {
+    randomEnabled = true;
+  }
 }
 
 // getter for [score]
