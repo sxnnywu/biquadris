@@ -8,6 +8,8 @@ import block;
 import level0;
 import level1;
 import level2;
+import level3;
+import level4;
 import types;
 
 // constructor
@@ -52,8 +54,11 @@ std::unique_ptr<Level> Level::create(int number) {
       return std::make_unique<Level1>();
     case 2:
       return std::make_unique<Level2>();
-    // TODO: other levels
+    case 3:
+      return std::make_unique<Level3>();
+    case 4:
+      return std::make_unique<Level4>();
     default:
-      throw std::invalid_argument{"Only levels 0 through 2 are implemented"};
+      throw std::invalid_argument{"Level must be between 0 and 4"};
   }
 }
