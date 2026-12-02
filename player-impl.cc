@@ -314,3 +314,11 @@ int Player::getScore() const {
 bool Player::hasLost() const {
   return lost;
 }
+
+// returns the type of the next block, if there is one
+std::optional<BlockType> Player::getNextBlockType() const {
+  if (!nextBlock.has_value()) {
+    return std::nullopt;
+  }
+  return nextBlock->getType();
+}

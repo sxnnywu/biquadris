@@ -88,38 +88,6 @@ DropResult Board::drop(Block b) {
   return clearRows();
 }
 
-// drop star
-DropResult Board::dropStar(int level) {
-
-  // middle column
-  const int col = cells[0].size() / 2;
-
-  // total # of rows
-  const int rowCount = cells.size();
-
-  int row = 0;
-
-  // skip the star if top center cell is occupied
-  if (cells[row][col].type != ' ') {
-    return {};
-  }
-
-  // move down center column until non empty cell or floor
-  while (row + 1 < rowCount && cells[row + 1][col].type == ' ') {
-    ++row;
-  }
-
-  // give the star an id and record its generation
-  const int id = nextBlockId++;
-  records[id] = BlockRecord{level, 1};
-
-  // lock the star at landing position
-  cells[row][col] = Cell{'*', id};
-
-  // clear any full rows
-  return clearRows();
-}
-
 // once an entire row has been filled, it disappears, 
 // and the blocks above move down by one unit
 // clears full rows and shifts the rows above them down
@@ -166,4 +134,30 @@ DropResult Board::clearRows() {
     // has shifted into the position we just cleared
   }
   return result;
+}
+
+// drops a 1x1 star block into the centre column
+// tracks it like a normal block but with only one cell
+DropResult Board::dropStar(int level) {
+  int col = 5;
+  int row = 0;
+  // make sure there is room for the star to enter the board
+  if (cells[row][col].type != ' ') {
+    return DropResult{};
+  }
+  // move down until the next cell is occupied
+  // or the bottom of the board is reached
+  while (row < 17 && cells[row + 1][col].type == ' ') {
+    row++;
+  }
+  // assign the star its own unique block ID
+  int id = nextBlockId;
+  nextBlockId++;
+  // the star only has one cell
+  records[id] = BlockRecord{level, 1};
+  // lock the star onto the board
+  cells[row][col].type = '*';
+  cells[row][col].blockId = id;
+  // stars can also complete rows
+  return clearRows();
 }

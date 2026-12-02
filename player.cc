@@ -47,5 +47,6 @@ export class Player {
   void useSequence(const std::string &filename);
   void useRandom();
   int getScore() const;
+  std::optional<BlockType> getNextBlockType() const;
   bool hasLost() const;
 };

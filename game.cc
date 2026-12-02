@@ -22,9 +22,9 @@ export class Game {
     std::string scriptFile2;
     bool gameOver = false;
 
-    void updateView();
-    void finishTurn();
-    void handleDrop(const DropResult &result);
+    void updateView(bool notify = true);
+    void finishTurn(bool notify = true);
+    void handleDrop(const DropResult &result, bool notify = true);
     void execute(const Command &command);
 
 public:
@@ -42,4 +42,3 @@ public:
     void restart();
     void executeCommand(const Command &command);
 };
-
