@@ -22,9 +22,9 @@ int main(int argc, char *argv[]) {
          << "[-scriptfile2 file] [-startlevel n]\n";
     return 1;
   }
-
+  // make sure both sequence filenames are valid
   if (options.scriptFile1.empty() || options.scriptFile2.empty()) {
-    cerr << "Please provide both -scriptfile1 and -scriptfile2.\n";
+    cerr << "Sequence filenames cannot be empty.\n";
     return 1;
   }
 
