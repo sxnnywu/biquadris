@@ -7,9 +7,17 @@ import player;
 import types;
 
 import <array>;
+import <functional>;
 import <memory>;
 import <string>;
 import <vector>;
+
+export enum class SpecialActionType { None, Blind, Heavy, Force };
+
+export struct SpecialAction {
+    SpecialActionType type = SpecialActionType::None;
+    char blockType = '\0';
+};
 
 export class Game {
     std::vector<Observer*> observers;
@@ -21,6 +29,7 @@ export class Game {
     std::string scriptFile1;
     std::string scriptFile2;
     bool gameOver = false;
+    std::function<SpecialAction()> chooseSpecialAction;
 
     void updateView(bool notify = true);
     void finishTurn(bool notify = true);
@@ -40,5 +49,6 @@ public:
     bool isGameOver() const;
     void endGame();
     void restart();
+    void setSpecialActionChooser(std::function<SpecialAction()> chooser);
     void executeCommand(const Command &command);
 };

@@ -11,10 +11,12 @@ import blind;
 
 import <array>;
 import <fstream>;
+import <functional>;
 import <iostream>;
 import <memory>;
 import <optional>;
 import <string>;
+import <utility>;
 
 using namespace std;
 
@@ -36,6 +38,21 @@ BlockType toBlockType(char symbol) {
     default:
       return BlockType::T;
   }
+}
+SpecialAction readSpecialAction() {
+  cout << "Special action (blind, heavy, force, or none): ";
+  string action;
+  getline(cin >> ws, action);
+  if (action == "blind") return {SpecialActionType::Blind};
+  if (action == "heavy") return {SpecialActionType::Heavy};
+  if (action == "force") {
+    cout << "Block type (I, J, L, O, S, Z, T): ";
+    string type;
+    if (getline(cin >> ws, type) && type.size() == 1) {
+      return {SpecialActionType::Force, type[0]};
+    }
+  }
+  return {};
 }
 }  // namespace
 
@@ -114,23 +131,35 @@ void Game::finishTurn(bool notify) {
   updateView(notify);
 }
 
+void Game::setSpecialActionChooser(function<SpecialAction()> chooser) {
+  chooseSpecialAction = std::move(chooser);
+}
+
 void Game::handleDrop(const DropResult &result, bool notify) {
   if (result.rowsCleared >= 2) {
-    cout << "Special action (blind, heavy, force, or none): ";
-    string action;
-    if (getline(cin >> ws, action)) {
-      if (action == "blind")
-        players[1 - activePlayer]->applyEffect(make_unique<Blind>());
-      else if (action == "heavy")
-        players[1 - activePlayer]->applyEffect(make_unique<Heavy>());
-      else if (action == "force") {
-        cout << "Block type (I, J, L, O, S, Z, T): ";
-        string type;
-        if (getline(cin >> ws, type) && type.size() == 1 &&
-            string{"IJLOSZT"}.find(type[0]) != string::npos) {
-          players[1 - activePlayer]->replaceCurrent(toBlockType(type[0]));
+    if (chooseSpecialAction) {
+      updateHighScore(players[activePlayer]->getScore());
+      updateView();
+    }
+    SpecialAction action = chooseSpecialAction ? chooseSpecialAction()
+                                               : readSpecialAction();
+    if (gameOver) return;
+
+    Player &opponent = *players[1 - activePlayer];
+    switch (action.type) {
+      case SpecialActionType::Blind:
+        opponent.applyEffect(make_unique<Blind>());
+        break;
+      case SpecialActionType::Heavy:
+        opponent.applyEffect(make_unique<Heavy>());
+        break;
+      case SpecialActionType::Force:
+        if (string{"IJLOSZT"}.find(action.blockType) != string::npos) {
+          opponent.replaceCurrent(toBlockType(action.blockType));
         }
-      }
+        break;
+      case SpecialActionType::None:
+        break;
     }
   }
   finishTurn(notify);
@@ -179,11 +208,10 @@ void Game::execute(const Command &command) {
       // repeat drop for the requested number of times
       for (int i = 0; i < command.multiplier && !gameOver; i++) {
         DropResult result = players[activePlayer]->drop();
-        // handle scoring, special actions, and turn switching
-        // without redrawing after each
+        // Defer redraws until the final drop or a special-action prompt.
         handleDrop(result, false);
       }
-      // redraw one time after the entire command
+      // Redraw the final state after the entire command.
       updateView();
       return;
     }
@@ -214,7 +242,9 @@ void Game::execute(const Command &command) {
         Command next = interpreter.parse(line);
         if (next.type != CommandType::Invalid) executeCommand(next);
       }
-      break;
+      // Commands in the file may switch players or replace them via restart.
+      updateView();
+      return;
     }
     case CommandType::Restart:
       restart();
