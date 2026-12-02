@@ -8,12 +8,13 @@ import <utility>;
 import block;
 import boardview;
 import level;
+import levelfactory;
 import specialeffect;
 import types;
 
 // constructor
 Player::Player(const std::string &level0Filename)
-    : level{Level::create(0)} {
+    : level{LevelFactory::create(0)} {
 
   // load level 0 block sequence from supplied file
   level0Sequence.load(level0Filename);
@@ -192,7 +193,7 @@ void Player::changeLevel(int delta) {
 
   // create + assign new level
   if (delta != 0) {
-    level = Level::create(currentLevel + delta);
+    level = LevelFactory::create(currentLevel + delta);
   }
 }
 
@@ -273,6 +274,37 @@ BoardView Player::getBoardView() const {
   return view;
 }
 
+// get the next block as a 4 by 4 preview
+std::array<std::array<char, 4>, 4> Player::getNextBlockView() const {
+  std::array<std::array<char, 4>, 4> preview{};
+  for (auto &row : preview) {
+    row.fill(' ');
+  }
+  if (nextBlock) {
+    constexpr char symbols[] = {'I', 'J', 'L', 'O', 'S', 'Z', 'T'};
+    const char symbol = symbols[static_cast<int>(nextBlock->getType())];
+    int minRow = 18;
+    int minCol = 11;
+    for (const auto &position : nextBlock->getCoordinates()) {
+      if (position.row < minRow) minRow = position.row;
+      if (position.col < minCol) minCol = position.col;
+    }
+    for (const auto &position : nextBlock->getCoordinates()) {
+      int row = position.row - minRow;
+      int col = position.col - minCol;
+      if (row >= 0 && row < 4 && col >= 0 && col < 4) {
+        preview[row][col] = symbol;
+      }
+    }
+  }
+  return preview;
+}
+
+// get the current difficulty level
+int Player::getLevel() const {
+  return level->getNumber();
+}
+
 // getter for [score]
 int Player::getScore() const {
   return score;
@@ -281,11 +313,6 @@ int Player::getScore() const {
 // getter for [lost]
 bool Player::hasLost() const {
   return lost;
-}
-
-// returns the player's current difficulty level
-int Player::getLevel() const {
-  return level->getNumber();
 }
 
 // returns the type of the next block, if there is one
