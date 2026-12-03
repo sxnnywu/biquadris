@@ -5,14 +5,18 @@ import <iostream>;
 
 using namespace std;
 
+// connects the text display to the output stream where the game will be printed
 TextDisplay::TextDisplay(ostream &out) : out{&out} {}
 
+// prints both players' boards, next-block previews, and the current game status
 void TextDisplay::update(const GameView &view) {
+    // print the game title and top border
     *out << "\n================================\n";
     *out << "             BIQUADRIS\n";
     *out << "================================\n";
 
-    for (int player = 0; player < 2; player++) {
+    // display each player's information and board
+    for (int player = 0; player < 2; ++player) {
         const PlayerView &p = view.players[player];
 
         *out << "\nPlayer " << player + 1 << '\n';
@@ -21,9 +25,12 @@ void TextDisplay::update(const GameView &view) {
 
         *out << "-----------\n";
 
-        for (int row = 0; row < 18; row++) {
+        // print the visible portion of the player's board
+        for (int row = 3; row < 18; ++row) {
             for (int col = 0; col < 11; ++col) {
                 char cell = p.cells[row][col];
+
+                // display empty cells as spaces instead of null characters
                 *out << (cell == '\0' ? ' ' : cell);
             }
             *out << '\n';
@@ -32,7 +39,8 @@ void TextDisplay::update(const GameView &view) {
         *out << "-----------\n";
         *out << "Next:\n";
 
-        for (int row = 0; row < 4; row++) {
+        // print the player's next block preview
+        for (int row = 0; row < 4; ++row) {
             for (int col = 0; col < 4; ++col) {
                 char cell = p.nextBlock[row][col];
                 *out << (cell == '\0' ? ' ' : cell);
@@ -40,14 +48,17 @@ void TextDisplay::update(const GameView &view) {
             *out << '\n';
         }
 
+        // indicate when this player has lost
         if (p.lost) {
             *out << "GAME OVER\n";
         }
     }
 
+    // display information shared by both players
     *out << "\nHigh Score: " << view.highScore << '\n';
     *out << "Current Player: " << view.activePlayer + 1 << '\n';
 
+    // display the overall game status when the game has ended
     if (view.gameOver) {
         *out << "\nGAME OVER\n";
     }
