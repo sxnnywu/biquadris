@@ -2,13 +2,6 @@
 
 ## Setup
 
-- To connect from Mac: open XQuartz, then run:
-
-  ```
-  ssh -Y YOUR_WATIAM@linux.student.cs.uwaterloo.ca
-  ```
-To compile outside the Waterloo environment (requires a compatible GCC compiler with C++20 module support, GNU Make and X11 libraries):
-
   make CXX=g++
 
 To specify a particular compiler version (for example, GCC 14):
