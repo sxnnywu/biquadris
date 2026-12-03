@@ -2,12 +2,12 @@
 
 ## Controls
 
-Launch the game with a block sequence file for each player, then focus the game
-window. Both players share these controls.
+From the repository directory, run `./biquadris` and focus the game window.
+Both players share these controls.
 
-```sh
-./biquadris -scriptfile1 player1.txt -scriptfile2 player2.txt
-```
+Level 0 reads pieces from `sequence1.txt` for Player 1 and `sequence2.txt` for
+Player 2. Use `-scriptfile1 <file>` or `-scriptfile2 <file>` to choose a different
+file for either player.
 
 | Key | Action |
 | --- | --- |

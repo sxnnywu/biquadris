@@ -344,11 +344,6 @@ int main(int argc, char *argv[]) {
          << "[-scriptfile2 file] [-startlevel n]\n";
     return 1;
   }
-  // make sure both sequence filenames are valid
-  if (options.scriptFile1.empty() || options.scriptFile2.empty()) {
-    cerr << "Sequence filenames cannot be empty.\n";
-    return 1;
-  }
 
   srand(options.hasSeed ? options.seed : 1);
 

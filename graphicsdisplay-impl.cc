@@ -103,6 +103,9 @@ void drawStatus(Xwindow &window, const GameView &v) {
   string status;
   if (v.gameOver) {
     status = "Game Over";
+  } else if (!v.commandError.empty()) {
+    window.drawString(30, 685, v.commandError.substr(0, 96));
+    return;
   } else {
     status = "Player " + to_string(v.activePlayer + 1) + "'s turn";
   }
@@ -215,7 +218,8 @@ void GraphicsDisplay::update(const GameView &v) {
   }
   // update the status only when the game state changes
   if (firstUpdate || v.activePlayer != previousView->activePlayer ||
-      v.gameOver != previousView->gameOver) {
+      v.gameOver != previousView->gameOver ||
+      v.commandError != previousView->commandError) {
     drawStatus(window, v);
   }
   // save the state for comparison during the next update

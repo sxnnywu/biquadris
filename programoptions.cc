@@ -9,7 +9,6 @@ export struct ProgramOptions {
 
     int startLevel = 0;
 
-    // default sequence files used unless overridden
     std::string scriptFile1 = "sequence1.txt";
     std::string scriptFile2 = "sequence2.txt";
 };

@@ -15,6 +15,7 @@ import <functional>;
 import <iostream>;
 import <memory>;
 import <optional>;
+import <stdexcept>;
 import <string>;
 import <string_view>;
 import <utility>;
@@ -210,10 +211,12 @@ void Game::restart() {
   players[1]->beginGame();
   activePlayer = 0;
   gameOver = false;
+  view.commandError.clear();
   updateView();
 }
 
 void Game::execute(const Command &command) {
+  view.commandError.clear();
   Player &p = *players[activePlayer];
   optional<DropResult> forcedDrop;
   switch (command.type) {
@@ -250,7 +253,12 @@ void Game::execute(const Command &command) {
       p.changeLevel(-command.multiplier);
       break;
     case CommandType::NoRandom:
-      p.useSequence(command.argument);
+      try {
+        p.useSequence(command.argument);
+      } catch (const runtime_error &error) {
+        view.commandError = string{"norandom: "} + error.what();
+        cerr << view.commandError << '\n';
+      }
       break;
     case CommandType::Random:
       p.useRandom();

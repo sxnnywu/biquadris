@@ -1,6 +1,7 @@
 export module gameview;
 
 import <array>;
+import <string>;
 
 export struct PlayerView {
     int level = 0;
@@ -19,4 +20,5 @@ export struct GameView {
     int activePlayer = 0;
 
     bool gameOver = false;
+    std::string commandError;
 };
