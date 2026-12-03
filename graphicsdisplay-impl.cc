@@ -111,7 +111,9 @@ void drawStatus(Xwindow &window, const GameView &v) {
 }  // namespace
 
 // creates the window and draws permanent information
-GraphicsDisplay::GraphicsDisplay() : window{650, 700} {
+GraphicsDisplay::GraphicsDisplay() : window{650, 750} { drawFrame(); }
+
+void GraphicsDisplay::drawFrame() {
   window.drawString(290, 25, "BIQUADRIS");
   for (int player = 0; player < 2; player++) {
     int x = boardX(player);
@@ -119,7 +121,45 @@ GraphicsDisplay::GraphicsDisplay() : window{650, 700} {
     drawGrid(window, x);
     window.drawString(x, 550, "Next:");
   }
+  window.drawString(30, 707,
+                    "Left/Right/Down: move   Up/X and Z: rotate   Space: drop");
+  drawInputPrompt();
 }
+
+void GraphicsDisplay::drawInputPrompt() {
+  window.fillRectangle(30, 711, 590, 31, Xwindow::White);
+  string prompt = inputPrompt;
+  if (inputCaret != string::npos) {
+    // Keep the cursor visible when a command is wider than the window.
+    const string::size_type start = inputCaret > 80 ? inputCaret - 80 : 0;
+    prompt = inputPrompt.substr(start, 92);
+    prompt.insert(inputCaret - start, 1, '|');
+  } else if (prompt.empty()) {
+    prompt = "+/-: change level   /: type a command";
+  }
+  window.drawString(30, 733, prompt);
+}
+
+void GraphicsDisplay::setInputPrompt(const string &prompt, string::size_type caret) {
+  if (prompt != inputPrompt || caret != inputCaret) {
+    inputPrompt = prompt;
+    inputCaret = caret;
+    drawInputPrompt();
+  }
+}
+
+void GraphicsDisplay::repaint() {
+  drawFrame();
+  if (previousView) {
+    const GameView view = *previousView;
+    previousView.reset();
+    update(view);
+  }
+}
+
+int GraphicsDisplay::connectionFd() const { return window.connectionFd(); }
+
+optional<WindowEvent> GraphicsDisplay::nextEvent() { return window.nextEvent(); }
 
 // updates only information that has changed
 void GraphicsDisplay::update(const GameView &v) {
