@@ -21,27 +21,48 @@ optional<WindowEvent> translateKey(XKeyEvent &event, bool repeated) {
   KeySym symbol;
   char character;
   const int length = XLookupString(&event, &character, 1, &symbol, nullptr);
-  WindowEvent result{WindowEventType::Key, WindowKey::Character, '\0', repeated};
+  WindowEvent result{WindowEventType::Key, WindowKey::Character, '\0',
+                     repeated};
   switch (symbol) {
     case XK_Left:
-    case XK_KP_Left: result.key = WindowKey::Left; break;
+    case XK_KP_Left:
+      result.key = WindowKey::Left;
+      break;
     case XK_Right:
-    case XK_KP_Right: result.key = WindowKey::Right; break;
+    case XK_KP_Right:
+      result.key = WindowKey::Right;
+      break;
     case XK_Up:
-    case XK_KP_Up: result.key = WindowKey::Up; break;
+    case XK_KP_Up:
+      result.key = WindowKey::Up;
+      break;
     case XK_Down:
-    case XK_KP_Down: result.key = WindowKey::Down; break;
+    case XK_KP_Down:
+      result.key = WindowKey::Down;
+      break;
     case XK_Return:
     case XK_KP_Enter:
-    case XK_ISO_Enter: result.key = WindowKey::Enter; break;
-    case XK_Escape: result.key = WindowKey::Escape; break;
-    case XK_BackSpace: result.key = WindowKey::Backspace; break;
+    case XK_ISO_Enter:
+      result.key = WindowKey::Enter;
+      break;
+    case XK_Escape:
+      result.key = WindowKey::Escape;
+      break;
+    case XK_BackSpace:
+      result.key = WindowKey::Backspace;
+      break;
     case XK_Home:
-    case XK_KP_Home: result.key = WindowKey::Home; break;
+    case XK_KP_Home:
+      result.key = WindowKey::Home;
+      break;
     case XK_End:
-    case XK_KP_End: result.key = WindowKey::End; break;
+    case XK_KP_End:
+      result.key = WindowKey::End;
+      break;
     case XK_Delete:
-    case XK_KP_Delete: result.key = WindowKey::Delete; break;
+    case XK_KP_Delete:
+      result.key = WindowKey::Delete;
+      break;
     default:
       if (length != 1 || character < ' ' || character > '~') {
         return nullopt;
@@ -61,20 +82,25 @@ Xwindow::Xwindow(int width, int height) {
   s = DefaultScreen(d);
   w = XCreateSimpleWindow(d, RootWindow(d, s), 10, 10, width, height, 1,
                           BlackPixel(d, s), WhitePixel(d, s));
-  XSelectInput(d, w, ExposureMask | KeyPressMask | KeyReleaseMask |
-                         FocusChangeMask | KeymapStateMask | StructureNotifyMask);
+  XSelectInput(d, w,
+               ExposureMask | KeyPressMask | KeyReleaseMask | FocusChangeMask |
+                   KeymapStateMask | StructureNotifyMask);
   XStoreName(d, w, "Biquadris");
   wmProtocols = XInternAtom(d, "WM_PROTOCOLS", False);
   wmDeleteWindow = XInternAtom(d, "WM_DELETE_WINDOW", False);
   XSetWMProtocols(d, w, &wmDeleteWindow, 1);
 
   Bool supported = False;
-  detectableRepeat = XkbSetDetectableAutoRepeat(d, True, &supported) && supported;
+  detectableRepeat =
+      XkbSetDetectableAutoRepeat(d, True, &supported) && supported;
   XMapRaised(d, w);
 
   Pixmap pix =
       XCreatePixmap(d, w, width, height, DefaultDepth(d, DefaultScreen(d)));
   gc = XCreateGC(d, pix, 0, (XGCValues *)0);
+  // design choice, free the pixmap earlier instead of keeping it
+  // until program closes
+  XFreePixmap(d, pix);
 
   XFlush(d);
   XFlush(d);
@@ -154,8 +180,8 @@ optional<WindowEvent> Xwindow::nextEvent() {
       case KeymapNotify:
         // The server sends the keys already held when this window gains focus.
         for (unsigned int code = 0; code < keyDown.size(); ++code) {
-          keyDown[code] = (event.xkeymap.key_vector[code / 8] &
-                           (1 << (code % 8))) != 0;
+          keyDown[code] =
+              (event.xkeymap.key_vector[code / 8] & (1 << (code % 8))) != 0;
         }
         break;
       case KeyRelease:

@@ -1,6 +1,7 @@
-#include <cerrno>
 #include <poll.h>
 #include <unistd.h>
+
+#include <cerrno>
 
 import programoptions;
 import commandinterpreter;
@@ -8,7 +9,6 @@ import game;
 import textdisplay;
 import graphicsdisplay;
 import xwindow;
-
 import <cstdlib>;
 import <exception>;
 import <iostream>;
@@ -17,6 +17,7 @@ import <optional>;
 import <stdexcept>;
 import <string>;
 import <string_view>;
+import <array>;
 
 using namespace std;
 
@@ -24,21 +25,33 @@ namespace {
 
 CommandType shortcut(const WindowEvent &event) {
   switch (event.key) {
-    case WindowKey::Left: return CommandType::Left;
-    case WindowKey::Right: return CommandType::Right;
-    case WindowKey::Down: return CommandType::Down;
-    default: break;
+    case WindowKey::Left:
+      return CommandType::Left;
+    case WindowKey::Right:
+      return CommandType::Right;
+    case WindowKey::Down:
+      return CommandType::Down;
+    default:
+      break;
   }
   if (event.repeated) return CommandType::Invalid;
   if (event.key == WindowKey::Up) return CommandType::Clockwise;
   if (event.key == WindowKey::Character) {
     switch (event.character) {
-      case 'x': case 'X': return CommandType::Clockwise;
-      case 'z': case 'Z': return CommandType::Counterclockwise;
-      case ' ': return CommandType::Drop;
-      case '+': return CommandType::LevelUp;
-      case '-': return CommandType::LevelDown;
-      default: break;
+      case 'x':
+      case 'X':
+        return CommandType::Clockwise;
+      case 'z':
+      case 'Z':
+        return CommandType::Counterclockwise;
+      case ' ':
+        return CommandType::Drop;
+      case '+':
+        return CommandType::LevelUp;
+      case '-':
+        return CommandType::LevelDown;
+      default:
+        break;
     }
   }
   return CommandType::Invalid;
@@ -59,11 +72,13 @@ struct CommandEntry {
 };
 
 bool opensCommandPrompt(const WindowEvent &key) {
-  return !key.repeated && key.key == WindowKey::Character && key.character == '/';
+  return !key.repeated && key.key == WindowKey::Character &&
+         key.character == '/';
 }
 
 class WindowInput {
   GraphicsDisplay &display;
+  array<bool, 3> repeatAllowed{};
   string terminalBuffer;
   bool stdinEnded = false;
   bool windowClosed = false;
@@ -253,47 +268,79 @@ class WindowInput {
 
  public:
   explicit WindowInput(GraphicsDisplay &display) : display{display} {}
+  void resetRepeats() { repeatAllowed.fill(false); }
   bool isWindowClosed() const { return windowClosed; }
 
   optional<Command> nextCommand(const CommandInterpreter &interpreter) {
     cout << "> " << flush;
+
     while (auto event = nextEvent()) {
       if (!event->key) {
         const Command command = interpreter.parse(event->line);
+
         if (command.type != CommandType::Invalid) return command;
+
         cout << "Invalid command\n> " << flush;
         continue;
       }
 
       const WindowEvent &key = *event->key;
+
       if (commandEntry) {
         if (key.key == WindowKey::Enter && !key.repeated) {
           const Command command = interpreter.parse(commandEntry->line);
+
           commandEntry.reset();
           restorePrompt();
+
           if (command.type != CommandType::Invalid) return command;
+
           display.setInputPrompt("Invalid command. Press / to try again.");
+
         } else if (key.key == WindowKey::Escape && !key.repeated) {
           commandEntry.reset();
           restorePrompt();
+
         } else {
           edit(*commandEntry, key);
         }
+
       } else if (opensCommandPrompt(key)) {
+        resetRepeats();
         showEntry(commandEntry.emplace());
+
       } else {
         Command command;
         command.type = shortcut(key);
+
+        // identify which movement key was pressed
+        int movement = -1;
+
+        if (key.key == WindowKey::Left) movement = 0;
+        if (key.key == WindowKey::Right) movement = 1;
+        if (key.key == WindowKey::Down) movement = 2;
+
+        // only repeat movement keys freshly pressed in this turn
+        if (movement >= 0) {
+          if (key.repeated && !repeatAllowed[movement]) continue;
+
+          if (!key.repeated) {
+            repeatAllowed[movement] = true;
+          }
+        }
+
         if (command.type != CommandType::Invalid) {
           restorePrompt();
           return command;
         }
       }
     }
+
     return nullopt;
   }
 
   SpecialAction chooseSpecialAction() {
+    resetRepeats();
     cout << "Special action (blind, heavy, force [piece], or none): " << flush;
     SpecialAction action = selectSpecialAction();
     if (action.type == SpecialActionType::Force && action.blockType == '\0') {
@@ -307,13 +354,24 @@ class WindowInput {
 void playInWindow(Game &game, GraphicsDisplay &graphics,
                   const CommandInterpreter &interpreter) {
   WindowInput input{graphics};
+
   game.setSpecialActionChooser([&] {
     const SpecialAction action = input.chooseSpecialAction();
+
     if (input.isWindowClosed()) game.endGame();
+
     return action;
   });
+
   while (auto command = input.nextCommand(interpreter)) {
+    const auto before = game.getTurnVersion();
+
     game.executeCommand(*command);
+
+    // reset held movement permissions whenever a turn ends
+    if (before != game.getTurnVersion()) {
+      input.resetRepeats();
+    }
   }
   game.setSpecialActionChooser({});
 }

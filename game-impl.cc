@@ -8,7 +8,6 @@ import types;
 import boardview;
 import heavy;
 import blind;
-
 import <array>;
 import <fstream>;
 import <functional>;
@@ -19,10 +18,16 @@ import <stdexcept>;
 import <string>;
 import <string_view>;
 import <utility>;
+import <vector>;
 
 using namespace std;
 
 namespace {
+// removes the active file when this sequence finishes
+struct SequenceGuard {
+  vector<string> &active;
+  ~SequenceGuard() { active.pop_back(); }
+};
 BlockType toBlockType(char symbol) {
   switch (symbol) {
     case 'I':
@@ -78,7 +83,8 @@ SpecialAction parseSpecialAction(string_view input) {
   if (input == "force") return {SpecialActionType::Force};
 
   const auto separation = input.find_first_of(whitespace);
-  if (separation != string_view::npos && input.substr(0, separation) == "force") {
+  if (separation != string_view::npos &&
+      input.substr(0, separation) == "force") {
     const char piece = parseForcePiece(input.substr(separation));
     if (piece != '\0') return {SpecialActionType::Force, piece};
   }
@@ -141,6 +147,7 @@ void Game::updateView(bool notify) {
 void Game::switchPlayer() {
   if (!gameOver) {
     activePlayer = 1 - activePlayer;
+    turnVersion++;
     updateView();
   }
 }
@@ -156,6 +163,7 @@ void Game::finishTurn(bool notify) {
     gameOver = true;
   } else {
     activePlayer = 1 - activePlayer;
+    turnVersion++;
   }
   updateView(notify);
 }
@@ -170,8 +178,8 @@ void Game::handleDrop(const DropResult &result, bool notify) {
       updateHighScore(players[activePlayer]->getScore());
       updateView();
     }
-    SpecialAction action = chooseSpecialAction ? chooseSpecialAction()
-                                               : readSpecialAction();
+    SpecialAction action =
+        chooseSpecialAction ? chooseSpecialAction() : readSpecialAction();
     if (gameOver) return;
 
     Player &opponent = *players[1 - activePlayer];
@@ -196,6 +204,7 @@ void Game::handleDrop(const DropResult &result, bool notify) {
 
 int Game::getHighScore() const { return highScore; }
 int Game::getActivePlayer() const { return activePlayer + 1; }
+unsigned long long Game::getTurnVersion() const { return turnVersion; }
 bool Game::isGameOver() const { return gameOver; }
 void Game::endGame() {
   gameOver = true;
@@ -210,6 +219,7 @@ void Game::restart() {
   players[0]->beginGame();
   players[1]->beginGame();
   activePlayer = 0;
+  turnVersion++;
   gameOver = false;
   view.commandError.clear();
   updateView();
@@ -267,18 +277,37 @@ void Game::execute(const Command &command) {
       p.replaceCurrent(toBlockType(command.blockType));
       break;
     case CommandType::Sequence: {
+      bool alreadyActive = false;
+      for (const string &name : activeSequences) {
+        if (name == command.argument) {
+          alreadyActive = true;
+          break;
+        }
+      }
+      // limit nesting even if the same file has different path names
+      if (alreadyActive || activeSequences.size() >= 32) {
+        view.commandError =
+            "Recursive or too deeply nested command sequence: " +
+            command.argument;
+        cerr << view.commandError << '\n';
+        break;
+      }
       ifstream file{command.argument};
       if (!file) {
         cerr << "Could not open command sequence: " << command.argument << '\n';
         break;
       }
+      activeSequences.push_back(command.argument);
+      SequenceGuard guard{activeSequences};
       CommandInterpreter interpreter;
       string line;
       while (getline(file, line) && !gameOver) {
         Command next = interpreter.parse(line);
-        if (next.type != CommandType::Invalid) executeCommand(next);
+        if (next.type != CommandType::Invalid) {
+          executeCommand(next);
+        }
       }
-      // Commands in the file may switch players or replace them via restart.
+      // commands may switch players or replace them via restart
       updateView();
       return;
     }

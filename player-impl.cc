@@ -15,7 +15,6 @@ import types;
 // constructor
 Player::Player(const std::string &level0Filename)
     : level{LevelFactory::create(0)} {
-
   // load level 0 block sequence from supplied file
   level0Sequence.load(level0Filename);
 }
@@ -40,7 +39,6 @@ Block Player::generateBlock() {
 
 // make supplied block the current block
 bool Player::spawn(Block startingBlock) {
-
   // check if starting block fits on board (if not, player loses)
   if (!board.fits(startingBlock)) {
     lose();
@@ -61,9 +59,7 @@ void Player::lose() {
 }
 
 // set up this player's current + preview blocks
-bool Player::beginGame() {
-  return spawn(generateBlock());
-}
+bool Player::beginGame() { return spawn(generateBlock()); }
 
 // apply level heaviness for level 3 or 4 blocks
 bool Player::applyLevelHeaviness(Block &block) {
@@ -72,10 +68,8 @@ bool Player::applyLevelHeaviness(Block &block) {
 
 // apply motion effects
 bool Player::applyMotionEffects(Block &block, Motion motion) {
-
   // loop through effects
   for (const auto &effect : effects) {
-
     // stop applying effects if one requires a forced drop
     if (!effect->afterMotion(board, block, motion)) {
       return false;
@@ -91,8 +85,8 @@ bool Player::move(Motion motion, int count) {
 }
 
 // move current block + report any forced drop
-bool Player::move(Motion motion, int count, std::optional<DropResult> &forcedDrop) {
-  
+bool Player::move(Motion motion, int count,
+                  std::optional<DropResult> &forcedDrop) {
   // clear previous move's drop result
   forcedDrop.reset();
 
@@ -115,24 +109,28 @@ bool Player::move(Motion motion, int count, std::optional<DropResult> &forcedDro
 
 // rotate
 bool Player::rotate(Rotation rotation, int count) {
-
   // check if a block exists and the command runs at least once
   if (!currentBlock || count <= 0) {
     return false;
   }
 
-  // rotate up to [count] times, stop if blocked
+  // rotate up to count times, stop if blocked
   int rotated = 0;
   while (rotated < count && board.tryRotate(*currentBlock, rotation)) {
-    ++rotated;
+    rotated++;
+
+    // skip redundant cycles after four successful rotations
+    if (rotated == 4) {
+      rotated += ((count - rotated) / 4) * 4;
+    }
   }
+
   const bool fell = applyLevelHeaviness(*currentBlock);
   return rotated > 0 || fell;
 }
 
 // drop block
 DropResult Player::drop() {
-
   // check if block exists
   if (!currentBlock) {
     return DropResult{};
@@ -145,13 +143,12 @@ DropResult Player::drop() {
   // if the piece clears no rows, extend the streak and check
   // this level's after-drop rule
   if (result.rowsCleared == 0) {
-
     // streak of drops without clearing a row
     ++blocksSinceClear;
 
     // get any additional clear results from the current level
     const DropResult levelResult = level->afterDrop(board, blocksSinceClear);
-    
+
     // update rows cleared and completed block levels
     result.rowsCleared += levelResult.rowsCleared;
     result.completedBlockLevels.insert(result.completedBlockLevels.end(),
@@ -169,7 +166,6 @@ DropResult Player::drop() {
   }
   // loop through generation levels of all blocks cleared by this drop
   for (int generationLevel : result.completedBlockLevels) {
-
     // add (block generation level + 1) ^ 2 to score
     const int completedBlockBase = generationLevel + 1;
     score += completedBlockBase * completedBlockBase;
@@ -183,15 +179,13 @@ DropResult Player::drop() {
 
 // change level
 void Player::changeLevel(int delta) {
-
   // get current level
   const int currentLevel = level->getNumber();
 
   // bound the requested change so new level stays between 0-4
   if (delta < -currentLevel) {
     delta = -currentLevel;
-  } 
-  else if (delta > 4 - currentLevel) {
+  } else if (delta > 4 - currentLevel) {
     delta = 4 - currentLevel;
   }
 
@@ -203,7 +197,6 @@ void Player::changeLevel(int delta) {
 
 // replace current block
 bool Player::replaceCurrent(BlockType type) {
-
   // check if block exists
   if (!currentBlock) {
     return false;
@@ -211,7 +204,7 @@ bool Player::replaceCurrent(BlockType type) {
 
   // create replacement block with specified type
   const Block replacement = Block::create(type, level->getNumber());
-  
+
   // check if replacement block fits on board
   if (!board.fits(replacement)) {
     return false;
@@ -229,7 +222,6 @@ void Player::forceCurrent(BlockType type) {
 
 // use predefined block sequence
 void Player::useSequence(const std::string &filename) {
-
   // enable override sequence at levels 3 and 4
   if (level->getNumber() >= 3) {
     overrideSequence.load(filename);
@@ -239,7 +231,6 @@ void Player::useSequence(const std::string &filename) {
 
 // resume random block generation
 void Player::useRandom() {
-
   // check if level 3 or higher
   if (level->getNumber() >= 3) {
     randomEnabled = true;
@@ -248,7 +239,6 @@ void Player::useRandom() {
 
 // apply effect
 void Player::applyEffect(std::unique_ptr<SpecialEffect> effect) {
-
   // if the effect exists, add it to list of effects
   if (effect) {
     effects.push_back(std::move(effect));
@@ -257,14 +247,12 @@ void Player::applyEffect(std::unique_ptr<SpecialEffect> effect) {
 
 // get board view
 BoardView Player::getBoardView() const {
-
   BoardView view{};
   const auto &cells = board.getCells();
 
   // loop through each cell
   for (std::size_t row = 0; row < view.size(); ++row) {
     for (std::size_t col = 0; col < view[row].size(); ++col) {
-
       // fill current cell with the corresponding block type
       view[row][col] = cells[row][col].type;
     }
@@ -311,19 +299,13 @@ std::array<std::array<char, 4>, 4> Player::getNextBlockView() const {
 }
 
 // get the current difficulty level
-int Player::getLevel() const {
-  return level->getNumber();
-}
+int Player::getLevel() const { return level->getNumber(); }
 
 // getter for [score]
-int Player::getScore() const {
-  return score;
-}
+int Player::getScore() const { return score; }
 
 // getter for [lost]
-bool Player::hasLost() const {
-  return lost;
-}
+bool Player::hasLost() const { return lost; }
 
 // returns the type of the next block, if there is one
 std::optional<BlockType> Player::getNextBlockType() const {

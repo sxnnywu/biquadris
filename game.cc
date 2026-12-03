@@ -28,12 +28,14 @@ export class Game {
     std::array<std::unique_ptr<Player>, 2> players;
     GameView view;
     int activePlayer = 0;
+    unsigned long long turnVersion = 0;
     int highScore = 0;
     int startLevel = 0;
     std::string scriptFile1;
     std::string scriptFile2;
     bool gameOver = false;
     std::function<SpecialAction()> chooseSpecialAction;
+    std::vector<std::string> activeSequences;
 
     void updateView(bool notify = true);
     void finishTurn(bool notify = true);
@@ -49,6 +51,7 @@ public:
     void updateHighScore(int score);
     int getHighScore() const;
     int getActivePlayer() const;
+    unsigned long long getTurnVersion() const;
     void switchPlayer();
     bool isGameOver() const;
     void endGame();
