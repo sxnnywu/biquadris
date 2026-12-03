@@ -9,7 +9,7 @@ import types;
 
 // parse block types
 namespace {
-BlockType parseBlockType(char symbol) {
+BlockType parseBlockType(char symbol, const std::string &filename) {
   switch (symbol) {
     case 'I':
       return BlockType::I;
@@ -26,7 +26,8 @@ BlockType parseBlockType(char symbol) {
     case 'T':
       return BlockType::T;
     default:
-      throw std::runtime_error{std::string{"Invalid block type in sequence: "} + symbol};
+      throw std::runtime_error{
+          std::string{"Invalid block type in sequence: "} + symbol + " (" + filename + ")"};
   }
 }
 }
@@ -48,7 +49,7 @@ void BlockSequence::load(const std::string &filename) {
   // read each char in file into symbol, parse, add to loadedBlocks
   char symbol;
   while (file >> symbol) {
-    loadedBlocks.push_back(parseBlockType(symbol));
+    loadedBlocks.push_back(parseBlockType(symbol, filename));
   }
 
   // file read error

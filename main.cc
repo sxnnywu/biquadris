@@ -345,11 +345,6 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  if (options.scriptFile1.empty() || options.scriptFile2.empty()) {
-    cerr << "Please provide both -scriptfile1 and -scriptfile2.\n";
-    return 1;
-  }
-
   srand(options.hasSeed ? options.seed : 1);
 
   try {

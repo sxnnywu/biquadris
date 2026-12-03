@@ -9,8 +9,8 @@ export struct ProgramOptions {
 
     int startLevel = 0;
 
-    std::string scriptFile1;
-    std::string scriptFile2;
+    std::string scriptFile1 = "sequence1.txt";
+    std::string scriptFile2 = "sequence2.txt";
 };
 
 export bool parseArguments(
