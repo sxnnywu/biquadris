@@ -28,6 +28,7 @@ export class Player {
 
   Block generateBlock();
   bool spawn(Block startingBlock);
+  void lose();
   bool applyLevelHeaviness(Block &block);
   bool applyMotionEffects(Block &block, Motion motion);
 
@@ -40,6 +41,7 @@ export class Player {
   DropResult drop();
   void changeLevel(int delta);
   bool replaceCurrent(BlockType type);
+  void forceCurrent(BlockType type);
   void applyEffect(std::unique_ptr<SpecialEffect> effect);
   BoardView getBoardView() const;
   std::array<std::array<char, 4>, 4> getNextBlockView() const;

@@ -16,6 +16,7 @@ import <iostream>;
 import <memory>;
 import <optional>;
 import <string>;
+import <string_view>;
 import <utility>;
 
 using namespace std;
@@ -39,22 +40,49 @@ BlockType toBlockType(char symbol) {
       return BlockType::T;
   }
 }
+constexpr string_view whitespace = " \t\r\n\f\v";
+
+string_view trimSpecialInput(string_view input) {
+  const auto first = input.find_first_not_of(whitespace);
+  if (first == string_view::npos) return {};
+  return input.substr(first, input.find_last_not_of(whitespace) - first + 1);
+}
+
 SpecialAction readSpecialAction() {
-  cout << "Special action (blind, heavy, force, or none): ";
-  string action;
-  getline(cin >> ws, action);
-  if (action == "blind") return {SpecialActionType::Blind};
-  if (action == "heavy") return {SpecialActionType::Heavy};
-  if (action == "force") {
+  cout << "Special action (blind, heavy, force [piece], or none): ";
+  string line;
+  getline(cin >> ws, line);
+  SpecialAction action = parseSpecialAction(line);
+  if (action.type == SpecialActionType::Force && action.blockType == '\0') {
     cout << "Block type (I, J, L, O, S, Z, T): ";
-    string type;
-    if (getline(cin >> ws, type) && type.size() == 1) {
-      return {SpecialActionType::Force, type[0]};
-    }
+    if (getline(cin >> ws, line)) action.blockType = parseForcePiece(line);
+  }
+  return action;
+}
+}  // namespace
+
+char parseForcePiece(string_view input) {
+  input = trimSpecialInput(input);
+  if (input.size() != 1) return '\0';
+
+  char piece = input.front();
+  if (piece >= 'a' && piece <= 'z') piece -= 'a' - 'A';
+  return string_view{"IJLOSZT"}.find(piece) == string_view::npos ? '\0' : piece;
+}
+
+SpecialAction parseSpecialAction(string_view input) {
+  input = trimSpecialInput(input);
+  if (input == "blind") return {SpecialActionType::Blind};
+  if (input == "heavy") return {SpecialActionType::Heavy};
+  if (input == "force") return {SpecialActionType::Force};
+
+  const auto separation = input.find_first_of(whitespace);
+  if (separation != string_view::npos && input.substr(0, separation) == "force") {
+    const char piece = parseForcePiece(input.substr(separation));
+    if (piece != '\0') return {SpecialActionType::Force, piece};
   }
   return {};
 }
-}  // namespace
 
 Game::Game(int level, const string &scriptFile1, const string &scriptFile2)
     : startLevel{level}, scriptFile1{scriptFile1}, scriptFile2{scriptFile2} {
@@ -155,7 +183,7 @@ void Game::handleDrop(const DropResult &result, bool notify) {
         break;
       case SpecialActionType::Force:
         if (string{"IJLOSZT"}.find(action.blockType) != string::npos) {
-          opponent.replaceCurrent(toBlockType(action.blockType));
+          opponent.forceCurrent(toBlockType(action.blockType));
         }
         break;
       case SpecialActionType::None:

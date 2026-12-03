@@ -43,9 +43,7 @@ bool Player::spawn(Block startingBlock) {
 
   // check if starting block fits on board (if not, player loses)
   if (!board.fits(startingBlock)) {
-    currentBlock.reset();
-    nextBlock.reset();
-    lost = true;
+    lose();
     return false;
   }
 
@@ -54,6 +52,12 @@ bool Player::spawn(Block startingBlock) {
   nextBlock = previewBlock;
   lost = false;
   return true;
+}
+
+void Player::lose() {
+  currentBlock.reset();
+  nextBlock.reset();
+  lost = true;
 }
 
 // set up this player's current + preview blocks
@@ -215,6 +219,12 @@ bool Player::replaceCurrent(BlockType type) {
 
   currentBlock = replacement;
   return true;
+}
+
+void Player::forceCurrent(BlockType type) {
+  if (currentBlock && !replaceCurrent(type)) {
+    lose();
+  }
 }
 
 // use predefined block sequence

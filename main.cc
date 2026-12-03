@@ -16,6 +16,7 @@ import <memory>;
 import <optional>;
 import <stdexcept>;
 import <string>;
+import <string_view>;
 
 using namespace std;
 
@@ -47,11 +48,19 @@ struct InputEvent {
   string line;
   optional<WindowEvent> key;
 
-  string specialReply() const {
-    const auto first = line.find_first_not_of(" \t\r\f\v");
-    return first == string::npos ? string{} : line.substr(first);
+  bool hasText() const {
+    return line.find_first_not_of(" \t\r\f\v") != string::npos;
   }
 };
+
+struct CommandEntry {
+  string line;
+  string::size_type caret = 0;
+};
+
+bool opensCommandPrompt(const WindowEvent &key) {
+  return !key.repeated && key.key == WindowKey::Character && key.character == '/';
+}
 
 class WindowInput {
   GraphicsDisplay &display;
@@ -59,9 +68,7 @@ class WindowInput {
   bool stdinEnded = false;
   bool windowClosed = false;
 
-  bool editing = false;
-  string commandLine;
-  string::size_type caret = 0;
+  optional<CommandEntry> commandEntry;
 
   optional<InputEvent> nextEvent() {
     while (!windowClosed) {
@@ -120,19 +127,25 @@ class WindowInput {
     return nullopt;
   }
 
+  void showEntry(const CommandEntry &entry) {
+    display.setInputPrompt("> " + entry.line, entry.caret + 2);
+  }
+
   void restorePrompt() {
-    if (editing) {
-      display.setInputPrompt("> " + commandLine, caret + 2);
+    if (commandEntry) {
+      showEntry(*commandEntry);
     } else {
       display.setInputPrompt();
     }
   }
 
-  void edit(const WindowEvent &event) {
+  void edit(CommandEntry &entry, const WindowEvent &event) {
+    auto &line = entry.line;
+    auto &caret = entry.caret;
     switch (event.key) {
       case WindowKey::Character:
         if (event.character != '\0') {
-          commandLine.insert(caret, 1, event.character);
+          line.insert(caret, 1, event.character);
           ++caret;
         }
         break;
@@ -140,50 +153,64 @@ class WindowInput {
         if (caret > 0) --caret;
         break;
       case WindowKey::Right:
-        if (caret < commandLine.size()) ++caret;
+        if (caret < line.size()) ++caret;
         break;
       case WindowKey::Home:
         caret = 0;
         break;
       case WindowKey::End:
-        caret = commandLine.size();
+        caret = line.size();
         break;
       case WindowKey::Backspace:
-        if (caret > 0) commandLine.erase(--caret, 1);
+        if (caret > 0) line.erase(--caret, 1);
         break;
       case WindowKey::Delete:
-        commandLine.erase(caret, 1);
+        line.erase(caret, 1);
         break;
       default:
         break;
     }
-    restorePrompt();
+    showEntry(entry);
   }
 
   SpecialAction selectSpecialAction() {
     int selected = 0;
+    optional<CommandEntry> entry;
     while (true) {
-      string menu = "Special: ";
-      const string labels[] = {"1 Blind", "2 Heavy", "3 Force"};
-      for (int i = 0; i < 3; ++i) {
-        menu += (i == selected) ? "[" + labels[i] + "]  " : labels[i] + "  ";
+      if (!entry) {
+        string menu = "Special: ";
+        const string labels[] = {"1 Blind", "2 Heavy", "3 Force"};
+        for (int i = 0; i < 3; ++i) {
+          menu += (i == selected) ? "[" + labels[i] + "]  " : labels[i] + "  ";
+        }
+        display.setInputPrompt(menu + "Enter: choose   /: type   Esc: skip");
       }
-      display.setInputPrompt(menu + "Enter: choose   Esc: skip");
 
       const auto event = nextEvent();
       if (!event) return {};
       if (!event->key) {
-        const string reply = event->specialReply();
-        if (reply.empty()) continue;
-        if (reply == "blind") return {SpecialActionType::Blind};
-        if (reply == "heavy") return {SpecialActionType::Heavy};
-        if (reply == "force") return {SpecialActionType::Force};
-        return {};
+        if (!event->hasText()) continue;
+        return parseSpecialAction(event->line);
       }
 
       const WindowEvent &key = *event->key;
+      if (entry) {
+        if (key.key == WindowKey::Enter && !key.repeated) {
+          return parseSpecialAction(entry->line);
+        }
+        if (key.key == WindowKey::Escape && !key.repeated) {
+          entry.reset();
+        } else {
+          edit(*entry, key);
+        }
+        continue;
+      }
       if (key.repeated) continue;
       if (key.key == WindowKey::Escape) return {};
+      if (opensCommandPrompt(key)) {
+        showEntry(entry.emplace());
+        continue;
+      }
       if (key.key == WindowKey::Left) {
         selected = (selected + 2) % 3;
         continue;
@@ -211,19 +238,15 @@ class WindowInput {
     display.setInputPrompt("Force: press I, J, L, O, S, Z, or T   Esc: skip");
     while (auto event = nextEvent()) {
       if (!event->key) {
-        const string reply = event->specialReply();
-        if (reply.empty()) continue;
-        return reply.size() == 1 ? reply.front() : '\0';
+        if (!event->hasText()) continue;
+        return parseForcePiece(event->line);
       }
       const WindowEvent &key = *event->key;
       if (key.repeated) continue;
       if (key.key == WindowKey::Escape) return '\0';
       if (key.key != WindowKey::Character) continue;
-      char piece = key.character;
-      if (piece >= 'a' && piece <= 'z') piece -= 'a' - 'A';
-      if (piece != '\0' && string{"IJLOSZT"}.find(piece) != string::npos) {
-        return piece;
-      }
+      const char piece = parseForcePiece(string_view{&key.character, 1});
+      if (piece != '\0') return piece;
     }
     return '\0';
   }
@@ -243,25 +266,21 @@ class WindowInput {
       }
 
       const WindowEvent &key = *event->key;
-      if (editing) {
+      if (commandEntry) {
         if (key.key == WindowKey::Enter && !key.repeated) {
-          const Command command = interpreter.parse(commandLine);
-          editing = false;
+          const Command command = interpreter.parse(commandEntry->line);
+          commandEntry.reset();
           restorePrompt();
           if (command.type != CommandType::Invalid) return command;
           display.setInputPrompt("Invalid command. Press / to try again.");
         } else if (key.key == WindowKey::Escape && !key.repeated) {
-          editing = false;
+          commandEntry.reset();
           restorePrompt();
         } else {
-          edit(key);
+          edit(*commandEntry, key);
         }
-      } else if (!key.repeated && key.key == WindowKey::Character &&
-                 key.character == '/') {
-        editing = true;
-        commandLine.clear();
-        caret = 0;
-        restorePrompt();
+      } else if (opensCommandPrompt(key)) {
+        showEntry(commandEntry.emplace());
       } else {
         Command command;
         command.type = shortcut(key);
@@ -275,9 +294,11 @@ class WindowInput {
   }
 
   SpecialAction chooseSpecialAction() {
-    cout << "Special action (blind, heavy, force, or none): " << flush;
+    cout << "Special action (blind, heavy, force [piece], or none): " << flush;
     SpecialAction action = selectSpecialAction();
-    if (action.type == SpecialActionType::Force) action.blockType = selectForcePiece();
+    if (action.type == SpecialActionType::Force && action.blockType == '\0') {
+      action.blockType = selectForcePiece();
+    }
     if (!windowClosed) restorePrompt();
     return action;
   }

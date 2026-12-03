@@ -21,9 +21,11 @@ export enum class CommandType {
 };
 
 export struct CommandInfo {
+    enum class Multiplier { Repeat, Ignore, Reject };
+
     CommandType type;
     bool needsArgument;
-    bool allowsMultiplier;
+    Multiplier multiplier;
 };
 
 export struct Command {

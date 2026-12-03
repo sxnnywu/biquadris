@@ -3,7 +3,7 @@ module commandinterpreter;
 import <string>;
 import <map>;
 import <cctype>;
-import <limits>;
+import <charconv>;
 
 using namespace std;
 
@@ -34,34 +34,32 @@ namespace {
 }
 
 CommandInterpreter::CommandInterpreter() {
-    commands["left"] = {CommandType::Left, false, true};
-    commands["right"] = {CommandType::Right, false, true};
-    commands["down"] = {CommandType::Down, false, true};
+    using enum CommandInfo::Multiplier;
 
-    commands["clockwise"] = {CommandType::Clockwise, false, true};
+    commands["left"] = {CommandType::Left, false, Repeat};
+    commands["right"] = {CommandType::Right, false, Repeat};
+    commands["down"] = {CommandType::Down, false, Repeat};
+
+    commands["clockwise"] = {CommandType::Clockwise, false, Repeat};
     commands["counterclockwise"] =
-        {CommandType::Counterclockwise, false, true};
+        {CommandType::Counterclockwise, false, Repeat};
 
-    commands["drop"] = {CommandType::Drop, false, true};
+    commands["drop"] = {CommandType::Drop, false, Repeat};
 
-    commands["levelup"] = {CommandType::LevelUp, false, true};
-    commands["leveldown"] = {CommandType::LevelDown, false, true};
+    commands["levelup"] = {CommandType::LevelUp, false, Repeat};
+    commands["leveldown"] = {CommandType::LevelDown, false, Repeat};
 
-    commands["norandom"] = {CommandType::NoRandom, true, false};
-    commands["random"] = {CommandType::Random, false, false};
-    commands["sequence"] = {CommandType::Sequence, true, false};
+    commands["norandom"] = {CommandType::NoRandom, true, Ignore};
+    commands["random"] = {CommandType::Random, false, Ignore};
+    commands["sequence"] = {CommandType::Sequence, true, Reject};
 
-    commands["restart"] = {CommandType::Restart, false, false};
+    commands["restart"] = {CommandType::Restart, false, Ignore};
 }
 
 Command CommandInterpreter::parse(const string &line) const {
     Command result;
 
-    string input = trim(line);
-
-    if (input.empty()) {
-        return result;
-    }
+    const string input = trim(line);
 
     size_t position = 0;
 
@@ -70,34 +68,20 @@ Command CommandInterpreter::parse(const string &line) const {
         ++position;
     }
 
-    bool hasMultiplier = position > 0;
+    const bool hasMultiplier = position > 0;
+    const string command = trim(input.substr(position));
 
-    if (hasMultiplier) {
-        try {
-            size_t used = 0;
-            result.multiplier = stoi(input.substr(0, position), &used);
-
-            if (used != position || result.multiplier <= 0) {
-                return Command{};
-            }
-        } catch (...) {
-            return Command{};
-        }
-
-        input = trim(input.substr(position));
-    }
-
-    if (input.empty()) {
+    if (command.empty()) {
         return Command{};
     }
 
-    size_t end = input.find_first_of(" \t");
+    size_t end = command.find_first_of(" \t");
 
-    string word = input.substr(0, end);
+    string word = command.substr(0, end);
     string argument;
 
     if (end != string::npos) {
-        argument = trim(input.substr(end + 1));
+        argument = trim(command.substr(end + 1));
     }
 
     if (word.length() == 1 && validBlock(word[0])) {
@@ -117,7 +101,8 @@ Command CommandInterpreter::parse(const string &line) const {
     }
 
     auto found = commands.find(word);
-    CommandInfo info{CommandType::Invalid, false, false};
+    using enum CommandInfo::Multiplier;
+    CommandInfo info{CommandType::Invalid, false, Reject};
 
     if (found != commands.end()) {
         info = found->second;
@@ -137,8 +122,18 @@ Command CommandInterpreter::parse(const string &line) const {
         }
     }
 
-    if (hasMultiplier && !info.allowsMultiplier) {
-        return Command{};
+    if (hasMultiplier) {
+        if (info.multiplier == Reject) {
+            return Command{};
+        }
+        if (info.multiplier == Repeat) {
+            const char *digitsEnd = input.data() + position;
+            const auto parsed =
+                from_chars(input.data(), digitsEnd, result.multiplier);
+            if (parsed.ec != errc{} || parsed.ptr != digitsEnd) {
+                return Command{};
+            }
+        }
     }
 
     if (info.needsArgument) {
