@@ -10,6 +10,7 @@ import <array>;
 import <functional>;
 import <memory>;
 import <string>;
+import <string_view>;
 import <vector>;
 
 export enum class SpecialActionType { None, Blind, Heavy, Force };
@@ -18,6 +19,9 @@ export struct SpecialAction {
     SpecialActionType type = SpecialActionType::None;
     char blockType = '\0';
 };
+
+export SpecialAction parseSpecialAction(std::string_view input);
+export char parseForcePiece(std::string_view input);
 
 export class Game {
     std::vector<Observer*> observers;
