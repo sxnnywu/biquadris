@@ -12,7 +12,7 @@ void TextDisplay::update(const GameView &view) {
     *out << "             BIQUADRIS\n";
     *out << "================================\n";
 
-    for (int player = 0; player < 2; ++player) {
+    for (int player = 0; player < 2; player++) {
         const PlayerView &p = view.players[player];
 
         *out << "\nPlayer " << player + 1 << '\n';
@@ -21,7 +21,7 @@ void TextDisplay::update(const GameView &view) {
 
         *out << "-----------\n";
 
-        for (int row = 3; row < 18; ++row) {
+        for (int row = 0; row < 18; row++) {
             for (int col = 0; col < 11; ++col) {
                 char cell = p.cells[row][col];
                 *out << (cell == '\0' ? ' ' : cell);
@@ -32,7 +32,7 @@ void TextDisplay::update(const GameView &view) {
         *out << "-----------\n";
         *out << "Next:\n";
 
-        for (int row = 0; row < 4; ++row) {
+        for (int row = 0; row < 4; row++) {
             for (int col = 0; col < 4; ++col) {
                 char cell = p.nextBlock[row][col];
                 *out << (cell == '\0' ? ' ' : cell);
