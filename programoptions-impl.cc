@@ -1,5 +1,7 @@
 module programoptions;
+
 import <string>;
+import <sstream>;
 
 using namespace std;
 
@@ -10,13 +12,19 @@ bool parseArguments(
     ProgramOptions &options,
     string &error
 ) {
+    // start at 1 because argv[0] contains the program name
     for (int i = 1; i < argc; ++i) {
         string argument = argv[i];
 
+        // enable text-only mode when the -text option is provided
         if (argument == "-text") {
             options.textOnly = true;
+
+        // enable window keyboard controls when requested
         } else if (argument == "-keyboard") {
             options.keyboardEnabled = true;
+
+        // read and validate the random number generator seed
         } else if (argument == "-seed") {
             if (i + 1 >= argc) {
                 error = "Missing value for -seed";
@@ -25,20 +33,19 @@ bool parseArguments(
 
             string value = argv[++i];
 
-            try {
-                size_t position = 0;
-                options.seed = stoi(value, &position);
+            // read the seed as an integer from the supplied string
+            istringstream seedInput{value};
+            string extra;
 
-                if (position != value.length()) {
-                    error = "Invalid seed value";
-                    return false;
-                }
-            } catch (...) {
+            // reject invalid numbers and extra characters after the number
+            if (!(seedInput >> options.seed) || (seedInput >> extra)) {
                 error = "Invalid seed value";
                 return false;
             }
 
             options.hasSeed = true;
+
+        // read and validate the game's starting level
         } else if (argument == "-startlevel") {
             if (i + 1 >= argc) {
                 error = "Missing value for -startlevel";
@@ -47,20 +54,23 @@ bool parseArguments(
 
             string value = argv[++i];
 
-            try {
-                size_t position = 0;
-                options.startLevel = stoi(value, &position);
+            // read the starting level as an integer
+            istringstream levelInput{value};
+            string extra;
 
-                if (position != value.length() ||
-                    options.startLevel < 0 ||
-                    options.startLevel > 4) {
-                    error = "Start level must be between 0 and 4";
-                    return false;
-                }
-            } catch (...) {
+            // reject invalid numbers and extra characters after the number
+            if (!(levelInput >> options.startLevel) || (levelInput >> extra)) {
                 error = "Invalid start level";
                 return false;
             }
+
+            // the game supports levels from 0 through 4
+            if (options.startLevel < 0 || options.startLevel > 4) {
+                error = "Start level must be between 0 and 4";
+                return false;
+            }
+
+        // store the filename used for player 1's block sequence
         } else if (argument == "-scriptfile1") {
             if (i + 1 >= argc) {
                 error = "Missing filename for -scriptfile1";
@@ -68,6 +78,8 @@ bool parseArguments(
             }
 
             options.scriptFile1 = argv[++i];
+
+        // store the filename used for player 2's block sequence
         } else if (argument == "-scriptfile2") {
             if (i + 1 >= argc) {
                 error = "Missing filename for -scriptfile2";
@@ -75,6 +87,8 @@ bool parseArguments(
             }
 
             options.scriptFile2 = argv[++i];
+
+        // reject any option that is not recognized
         } else {
             error = "Unknown argument: " + argument;
             return false;
@@ -86,5 +100,6 @@ bool parseArguments(
         return false;
     }
 
+    // all supplied arguments passed validation
     return true;
 }
