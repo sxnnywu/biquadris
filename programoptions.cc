@@ -3,6 +3,7 @@ import <string>;
 
 export struct ProgramOptions {
     bool textOnly = false;
+    bool keyboardEnabled = false;
 
     bool hasSeed = false;
     int seed = 0;

@@ -78,6 +78,7 @@ bool opensCommandPrompt(const WindowEvent &key) {
 
 class WindowInput {
   GraphicsDisplay &display;
+  bool keyboardEnabled;
   array<bool, 3> repeatAllowed{};
   string terminalBuffer;
   bool stdinEnded = false;
@@ -96,7 +97,8 @@ class WindowInput {
             windowClosed = true;
             return nullopt;
           case WindowEventType::Key:
-            return InputEvent{"", *event};
+            if (keyboardEnabled) return InputEvent{"", *event};
+            break;
         }
       }
 
@@ -192,7 +194,7 @@ class WindowInput {
     int selected = 0;
     optional<CommandEntry> entry;
     while (true) {
-      if (!entry) {
+      if (keyboardEnabled && !entry) {
         string menu = "Special: ";
         const string labels[] = {"1 Blind", "2 Heavy", "3 Force"};
         for (int i = 0; i < 3; ++i) {
@@ -250,7 +252,9 @@ class WindowInput {
 
   char selectForcePiece() {
     cout << "Block type (I, J, L, O, S, Z, T): " << flush;
-    display.setInputPrompt("Force: press I, J, L, O, S, Z, or T   Esc: skip");
+    if (keyboardEnabled) {
+      display.setInputPrompt("Force: press I, J, L, O, S, Z, or T   Esc: skip");
+    }
     while (auto event = nextEvent()) {
       if (!event->key) {
         if (!event->hasText()) continue;
@@ -267,7 +271,8 @@ class WindowInput {
   }
 
  public:
-  explicit WindowInput(GraphicsDisplay &display) : display{display} {}
+  WindowInput(GraphicsDisplay &display, bool keyboardEnabled)
+      : display{display}, keyboardEnabled{keyboardEnabled} {}
   void resetRepeats() { repeatAllowed.fill(false); }
   bool isWindowClosed() const { return windowClosed; }
 
@@ -346,14 +351,14 @@ class WindowInput {
     if (action.type == SpecialActionType::Force && action.blockType == '\0') {
       action.blockType = selectForcePiece();
     }
-    if (!windowClosed) restorePrompt();
+    if (keyboardEnabled && !windowClosed) restorePrompt();
     return action;
   }
 };
 
 void playInWindow(Game &game, GraphicsDisplay &graphics,
-                  const CommandInterpreter &interpreter) {
-  WindowInput input{graphics};
+                  const CommandInterpreter &interpreter, bool keyboardEnabled) {
+  WindowInput input{graphics, keyboardEnabled};
 
   game.setSpecialActionChooser([&] {
     const SpecialAction action = input.chooseSpecialAction();
@@ -398,7 +403,7 @@ int main(int argc, char *argv[]) {
 
   if (!parseArguments(argc, argv, options, error)) {
     cerr << "Error: " << error << '\n';
-    cerr << "Usage: ./biquadris [-text] [-seed n] [-scriptfile1 file] "
+    cerr << "Usage: ./biquadris [-text | -keyboard] [-seed n] [-scriptfile1 file] "
          << "[-scriptfile2 file] [-startlevel n]\n";
     return 1;
   }
@@ -414,9 +419,9 @@ int main(int argc, char *argv[]) {
     if (options.textOnly) {
       playInTerminal(game, interpreter);
     } else {
-      GraphicsDisplay graphics;
+      GraphicsDisplay graphics{options.keyboardEnabled};
       game.attach(graphics);
-      playInWindow(game, graphics, interpreter);
+      playInWindow(game, graphics, interpreter, options.keyboardEnabled);
       game.detach(graphics);
     }
     game.endGame();

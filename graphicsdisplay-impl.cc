@@ -114,7 +114,10 @@ void drawStatus(Xwindow &window, const GameView &v) {
 }  // namespace
 
 // creates the window and draws permanent information
-GraphicsDisplay::GraphicsDisplay() : window{650, 750} { drawFrame(); }
+GraphicsDisplay::GraphicsDisplay(bool keyboardEnabled)
+    : window{650, 750}, keyboardEnabled{keyboardEnabled} {
+  drawFrame();
+}
 
 void GraphicsDisplay::drawFrame() {
   window.drawString(290, 25, "BIQUADRIS");
@@ -124,8 +127,10 @@ void GraphicsDisplay::drawFrame() {
     drawGrid(window, x);
     window.drawString(x, 550, "Next:");
   }
-  window.drawString(30, 707,
-                    "Left/Right/Down: move   Up/X and Z: rotate   Space: drop");
+  if (keyboardEnabled) {
+    window.drawString(30, 707,
+                      "Left/Right/Down: move   Up/X and Z: rotate   Space: drop");
+  }
   drawInputPrompt();
 }
 
@@ -138,7 +143,8 @@ void GraphicsDisplay::drawInputPrompt() {
     prompt = inputPrompt.substr(start, 92);
     prompt.insert(inputCaret - start, 1, '|');
   } else if (prompt.empty()) {
-    prompt = "+/-: change level   /: type a command";
+    prompt = keyboardEnabled ? "+/-: change level   /: type a command"
+                             : "Type commands in the terminal.";
   }
   window.drawString(30, 733, prompt);
 }

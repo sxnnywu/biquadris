@@ -15,6 +15,8 @@ bool parseArguments(
 
         if (argument == "-text") {
             options.textOnly = true;
+        } else if (argument == "-keyboard") {
+            options.keyboardEnabled = true;
         } else if (argument == "-seed") {
             if (i + 1 >= argc) {
                 error = "Missing value for -seed";
@@ -77,6 +79,11 @@ bool parseArguments(
             error = "Unknown argument: " + argument;
             return false;
         }
+    }
+
+    if (options.textOnly && options.keyboardEnabled) {
+        error = "-keyboard requires the graphics window and cannot be used with -text";
+        return false;
     }
 
     return true;

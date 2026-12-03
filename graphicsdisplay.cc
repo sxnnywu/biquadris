@@ -10,6 +10,7 @@ using namespace std;
 
 export class GraphicsDisplay : public Observer {
   Xwindow window;
+  bool keyboardEnabled;
   optional<GameView> previousView;
   string inputPrompt;
   string::size_type inputCaret = string::npos;
@@ -18,7 +19,7 @@ export class GraphicsDisplay : public Observer {
   void drawInputPrompt();
 
  public:
-  GraphicsDisplay();
+  explicit GraphicsDisplay(bool keyboardEnabled = true);
   void update(const GameView &v) override;
   void repaint();
   int connectionFd() const;
